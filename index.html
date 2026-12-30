@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meridian — Intelligence for freight operations</title>
+  <meta name="description" content="Meridian builds AI teammates that run dispatch, tracking and customer updates for freight and logistics teams.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav" id="nav">
+    <a class="logo" href="#top" aria-label="Meridian home">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2c4 3 4 17 0 20M12 2c-4 3-4 17 0 20M2 12h20" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      Meridian
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#product">Product</a>
+      <a href="#solutions">Solutions</a>
+      <a href="#results">Results</a>
+      <a href="#about">About</a>
+      <a href="#contact">Careers</a>
+    </nav>
+    <a class="btn btn-dark" href="#contact">Book a demo</a>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="sky" aria-hidden="true"></div>
+      <svg class="ship" viewBox="0 0 900 260" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+        <defs>
+          <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f3a"/><stop offset="1" stop-color="#0d1017"/></linearGradient>
+        </defs>
+        <g id="stack">
+          <rect x="140" y="70" width="60" height="30" fill="#c8553d"/><rect x="204" y="70" width="60" height="30" fill="#2f6f8f"/>
+          <rect x="268" y="70" width="60" height="30" fill="#d9a441"/><rect x="332" y="70" width="60" height="30" fill="#8a3b34"/>
+          <rect x="396" y="70" width="60" height="30" fill="#3d7a62"/><rect x="460" y="70" width="60" height="30" fill="#c8553d"/>
+          <rect x="524" y="70" width="60" height="30" fill="#4a5a7a"/>
+          <rect x="172" y="102" width="60" height="30" fill="#3d7a62"/><rect x="236" y="102" width="60" height="30" fill="#c8553d"/>
+          <rect x="300" y="102" width="60" height="30" fill="#2f6f8f"/><rect x="364" y="102" width="60" height="30" fill="#d9a441"/>
+          <rect x="428" y="102" width="60" height="30" fill="#8a3b34"/><rect x="492" y="102" width="60" height="30" fill="#3d7a62"/>
+          <rect x="140" y="134" width="60" height="30" fill="#d9a441"/><rect x="204" y="134" width="60" height="30" fill="#4a5a7a"/>
+          <rect x="268" y="134" width="60" height="30" fill="#c8553d"/><rect x="332" y="134" width="60" height="30" fill="#2f6f8f"/>
+          <rect x="396" y="134" width="60" height="30" fill="#3d7a62"/><rect x="460" y="134" width="60" height="30" fill="#d9a441"/>
+          <rect x="524" y="134" width="60" height="30" fill="#8a3b34"/>
+        </g>
+        <rect x="640" y="40" width="70" height="124" fill="#e9e6df"/><rect x="650" y="52" width="50" height="10" fill="#1b2230"/>
+        <path d="M60 164h780l-50 70H120z" fill="url(#hull)"/>
+        <path d="M120 234h670l12-16H108z" fill="#8a3b34" opacity=".9"/>
+      </svg>
+      <div class="hero-inner">
+        <h1>Intelligence that runs <em>your operations</em></h1>
+        <p class="lede">AI teammates that book loads, chase check-calls and keep every customer updated, so your team handles the exceptions, not the inbox.</p>
+        <a class="btn btn-light" href="#contact">Talk to Meridian</a>
+        <ul class="partners" aria-label="Trusted by">
+          <li>Northline</li><li>Cargo&amp;Co</li><li>Harbor Freight Group</li><li>Tidewater</li><li>Overland</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="product">
+      <p class="eyebrow">Product</p>
+      <h2>An AI workforce that handles the work between the work</h2>
+      <div class="grid3">
+        <article class="card"><span class="num">01</span><h3>Dispatch &amp; booking</h3><p>Answers carrier calls, quotes lanes and confirms loads around the clock, then writes everything back to your TMS.</p></article>
+        <article class="card"><span class="num">02</span><h3>Tracking &amp; check-calls</h3><p>Chases drivers for status, flags late pickups early and escalates only when a human needs to step in.</p></article>
+        <article class="card"><span class="num">03</span><h3>Customer updates</h3><p>Sends proactive ETAs and exception notices by phone, email or portal, in your tone of voice.</p></article>
+      </div>
+    </section>
+
+    <section class="section dark" id="solutions">
+      <p class="eyebrow">Solutions</p>
+      <h2>Built for every seat in the supply chain</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="brokers">Brokers</button>
+        <button role="tab" aria-selected="false" data-tab="carriers">Carriers</button>
+        <button role="tab" aria-selected="false" data-tab="shippers">Shippers</button>
+        <button role="tab" aria-selected="false" data-tab="3pl">3PLs</button>
+      </div>
+      <div class="panel" id="panel"></div>
+    </section>
+
+    <section class="section" id="results">
+      <p class="eyebrow">Results</p>
+      <h2>Measured in loads moved, not demos given</h2>
+      <div class="stats">
+        <div><strong data-count="3.2" data-suffix="M">0</strong><span>calls handled per year</span></div>
+        <div><strong data-count="68" data-suffix="%">0</strong><span>of check-calls fully automated</span></div>
+        <div><strong data-count="24" data-suffix="/7">0</strong><span>coverage across every time zone</span></div>
+        <div><strong data-count="9" data-suffix=" wks">0</strong><span>from kickoff to live</span></div>
+      </div>
+      <blockquote class="quote">
+        <p>“Our team stopped living in the phone queue. Exceptions get a human, everything else just gets done.”</p>
+        <cite>VP Operations, mid-size freight brokerage</cite>
+      </blockquote>
+    </section>
+
+    <section class="section" id="about">
+      <p class="eyebrow">Why Meridian</p>
+      <h2>Enterprise-ready from day one</h2>
+      <ul class="checks">
+        <li>Native integrations with major TMS, ELD and email platforms</li>
+        <li>Full call transcripts, audit trail and human handoff</li>
+        <li>SOC 2-aligned controls with role-based access</li>
+        <li>Tuned on your lanes, rules and customer preferences</li>
+      </ul>
+    </section>
+
+    <section class="cta" id="contact">
+      <h2>Put your operations on autopilot</h2>
+      <p>See Meridian handle a live load in a 20-minute walkthrough.</p>
+      <a class="btn btn-light" href="mailto:hello@example.com">Book a demo</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© 2025 Meridian. Demo site.</span>
+    <nav aria-label="Footer"><a href="#product">Product</a><a href="#solutions">Solutions</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+  </footer>
+
+  <script src="main.js"></script>
+</body>
+</html>
