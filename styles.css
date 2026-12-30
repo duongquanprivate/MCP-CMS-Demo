@@ -178,7 +178,7 @@ h2 { font-size: clamp(26px, 2.8vw, 36px); }
 
 .partners.dark { background: var(--bg2); padding: 100px 0 40px; }
 .waves { position: relative; background: var(--bg2) url(assets/ml/about-container-layer.svg) center 55% / 100% auto no-repeat; padding: 0 0 70px; display: grid; place-items: center; }
-.waves img { width: min(560px, 80%); filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); animation: sway 7s ease-in-out infinite alternate; }
+.waves img { width: min(560px, 80%); height: auto; object-fit: contain; filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); animation: sway 7s ease-in-out infinite alternate; }
 
 .timeline { background: var(--bg2); padding: 40px 0 90px; }
 .tl-wrap { display: grid; grid-template-columns: 30px 1fr 30px; gap: 14px; align-items: center; }
@@ -195,7 +195,7 @@ h2 { font-size: clamp(26px, 2.8vw, 36px); }
 .ceo h2 { color: var(--blue); font-size: 24px; margin-bottom: 4px; }
 .ceo .sub { color: rgba(255,255,255,.5); margin-bottom: 26px; font-size: 14.5px; }
 .ceo-copy p:not(.sub) { font-size: 14px; line-height: 1.95; margin-bottom: 18px; color: rgba(255,255,255,.92); }
-.ceo-in > img { width: 100%; border-radius: 4px; }
+.ceo-in > img { width: 100%; height: auto; object-fit: contain; border-radius: 4px; }
 
 /* Services */
 .svc-hero { padding-bottom: 0; }
