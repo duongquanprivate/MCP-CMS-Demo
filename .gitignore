@@ -1,0 +1,5 @@
+assets/uploads/*
+!assets/uploads/.htaccess
+*.sqlite*
+cms.env
+.DS_Store

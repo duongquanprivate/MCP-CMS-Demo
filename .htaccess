@@ -1,0 +1,32 @@
+Options -Indexes
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Pass the Authorization header to PHP (API tokens)
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+# Private code and tooling
+RewriteRule ^(cms|tools)(/|$) - [F,L]
+RewriteRule (^|/)\.(?!well-known/) - [F,L]
+RewriteRule ^admin/views(/|$) - [F,L]
+
+# API
+RewriteRule ^api/(.*)$ api/index.php?r=$1 [L,QSA]
+
+# Admin: static files are served as is, everything else goes to the controller
+RewriteRule ^admin$ /admin/ [R=301,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^admin/(.*)$ admin/index.php?r=$1 [L,QSA]
+
+# Public pages: keep the .html URLs, render them through the CMS
+RewriteRule ^$ index.php?p=index.html [L,QSA]
+RewriteRule ^en/?$ index.php?p=en/index.html [L,QSA]
+RewriteRule ^((?:en/)?[a-z0-9-]+\.html)$ index.php?p=$1 [L,QSA]
+</IfModule>
+
+<FilesMatch "\.(env|sqlite|sqlite3|db|md|lock|json|py|sh|log)$">
+  Require all denied
+</FilesMatch>

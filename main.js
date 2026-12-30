@@ -121,16 +121,22 @@ if (jobs.length) {
   r();
 }
 
-// ---- Contact form (opens the visitor's mail client; no backend yet)
+// ---- Contact form: sent to the CMS inbox (/api/contact)
 const cform = document.getElementById('cform');
 const T = document.documentElement.lang === 'en'
-  ? { invalid: 'Please enter your name, a valid email and a message.', name: 'Name', phone: 'Phone', subject: 'Website enquiry', opening: 'Opening your email app to send the message.' }
-  : { invalid: 'Vui lòng nhập họ tên, email hợp lệ và tin nhắn.', name: 'Họ và tên', phone: 'Số điện thoại', subject: 'Liên hệ từ website', opening: 'Đang mở ứng dụng email của bạn để gửi tin nhắn.' };
-if (cform) cform.addEventListener('submit', e => {
+  ? { invalid: 'Please enter your name, a valid email and a message.', sending: 'Sending…', ok: 'Thank you! Your message has been sent. We will get back to you soon.', rate: 'Too many messages from this connection. Please try again later or email us.', fail: 'Could not send your message. Please try again or email info@mercurylines.com.vn.' }
+  : { invalid: 'Vui lòng nhập họ tên, email hợp lệ và tin nhắn.', sending: 'Đang gửi…', ok: 'Cảm ơn bạn! Tin nhắn đã được gửi, chúng tôi sẽ phản hồi sớm.', rate: 'Bạn đã gửi quá nhiều tin nhắn. Vui lòng thử lại sau hoặc gửi email cho chúng tôi.', fail: 'Chưa gửi được tin nhắn. Vui lòng thử lại hoặc email info@mercurylines.com.vn.' };
+if (cform) cform.addEventListener('submit', async e => {
   e.preventDefault();
-  const f = new FormData(cform), st = document.getElementById('cstatus');
+  const f = new FormData(cform), st = document.getElementById('cstatus'), btn = cform.querySelector('button[type=submit]');
   if (!f.get('name').trim() || !f.get('message').trim() || !cform.email.checkValidity() || !f.get('email')) { st.textContent = T.invalid; return; }
-  const body = `${T.name}: ${f.get('name')}\nEmail: ${f.get('email')}\n${T.phone}: ${f.get('phone')}\n\n${f.get('message')}`;
-  location.href = `mailto:info@mercurylines.com.vn?subject=${encodeURIComponent(f.get('subject') || T.subject)}&body=${encodeURIComponent(body)}`;
-  st.textContent = T.opening;
+  const data = Object.fromEntries(f);
+  data.lang = document.documentElement.lang;
+  st.textContent = T.sending; btn.disabled = true;
+  try {
+    const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    st.textContent = r.ok ? T.ok : r.status === 429 ? T.rate : r.status === 422 ? T.invalid : T.fail;
+    if (r.ok) cform.reset();
+  } catch (_) { st.textContent = T.fail; }
+  btn.disabled = false;
 });
