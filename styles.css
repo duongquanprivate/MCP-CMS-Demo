@@ -284,8 +284,8 @@ h2 { font-size: clamp(26px, 2.8vw, 36px); }
 .post[hidden] { display: none; }
 .post-top { display: flex; align-items: center; gap: 10px; padding: 14px 18px; font-size: 14px; }
 .avatar { width: 26px; height: 18px; background: linear-gradient(110deg, var(--blue) 0 40%, #fff 40% 55%, var(--blue) 55%); transform: skewX(-18deg); opacity: .9; }
-.in { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; background: #0a66c2; display: grid; place-items: center; font-style: normal; }
-.in svg { width: 10px; height: 10px; fill: #fff; }
+.lk { margin-left: auto; width: 18px; height: 18px; border-radius: 50%; background: #0a66c2; display: grid; place-items: center; font-style: normal; }
+.lk svg { width: 10px; height: 10px; fill: #fff; }
 .post-img { aspect-ratio: 1.55; }
 .ph0 { background: linear-gradient(135deg, #20344f, #101a29); } .ph1 { background: linear-gradient(135deg, #2b3a55, #121c2c); }
 .ph2 { background: linear-gradient(135deg, #1a3b52, #0f1e2d); } .ph3 { background: linear-gradient(135deg, #34415c, #151d2e); }
