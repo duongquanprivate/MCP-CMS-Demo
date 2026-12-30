@@ -46,3 +46,23 @@ function countUp(el) {
   };
   requestAnimationFrame(step);
 }
+
+// Hero tile grid (0 = empty, 1 = outlined cell, a letter = photo tile)
+const layout = [
+  '000011000',
+  '001111010',
+  '0111a1111',
+  '0111111b1',
+  '011111111',
+  '0011110c1',
+  '000111110'
+];
+const photos = { a: 'assets/tile-1.jpg', b: 'assets/tile-2.jpg', c: 'assets/tile-3.jpg' };
+const tilesEl = document.getElementById('tiles');
+layout.forEach((row, r) => [...row].forEach((ch, c) => {
+  const d = document.createElement('div');
+  d.className = 'tile' + (ch === '0' ? ' blank' : '') + (photos[ch] ? ' photo' : '');
+  if (photos[ch]) d.style.backgroundImage = `url(${photos[ch]})`;
+  d.style.animationDelay = `${(r + c) * 70}ms`;
+  tilesEl.appendChild(d);
+}));

@@ -7,36 +7,37 @@
   <meta name="description" content="Meridian builds AI teammates that run dispatch, tracking and customer updates for freight and logistics teams.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="nav" id="nav">
-    <a class="logo" href="#top" aria-label="Meridian home">
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2c4 3 4 17 0 20M12 2c-4 3-4 17 0 20M2 12h20" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-      Meridian
-    </a>
-    <nav class="nav-links" aria-label="Primary">
-      <a href="#product">Product</a>
-      <a href="#solutions">Solutions</a>
-      <a href="#results">Results</a>
-      <a href="#about">About</a>
-      <a href="#contact">Careers</a>
-    </nav>
-    <a class="btn btn-dark" href="#contact">Book a demo</a>
+    <div class="nav-in">
+      <a class="logo" href="#top" aria-label="Meridian home">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2c4 3 4 17 0 20M12 2c-4 3-4 17 0 20M2 12h20" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        Meridian
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#product">Platform</a>
+        <a href="#solutions">Solutions</a>
+        <a href="#results">Customers</a>
+        <a href="#about">Newsroom</a>
+        <a href="#contact">Careers</a>
+        <a class="btn-demo" href="#contact">Book a demo <i>→</i></a>
+      </nav>
+    </div>
   </header>
 
   <main id="top">
     <section class="hero">
-      <img class="hero-img" src="assets/hero.jpg" alt="" width="2720" height="1530" fetchpriority="high">
-      <div class="shade" aria-hidden="true"></div>
+      <div class="tiles" id="tiles" aria-hidden="true"></div>
       <div class="hero-inner">
-        <h1>Intelligence that runs <em>your operations</em></h1>
-        <p class="lede">AI teammates that book loads, chase check-calls and keep every customer updated, so your team handles the exceptions, not the inbox.</p>
-        <a class="btn btn-light" href="#contact">Talk to Meridian</a>
-        <ul class="partners" aria-label="Trusted by">
-          <li>Northline</li><li>Cargo&amp;Co</li><li>Harbor Freight Group</li><li>Tidewater</li><li>Overland</li>
-        </ul>
+        <h1>Putting agents to work</h1>
+        <form class="signup" action="mailto:hello@example.com" method="post" enctype="text/plain">
+          <input type="email" name="email" placeholder="Enter your work email" aria-label="Work email" required>
+          <button type="submit">Book a demo <i>→</i></button>
+        </form>
+        <p class="lede">Build &amp; orchestrate agents that automate communication-heavy freight work at enterprise scale.</p>
       </div>
     </section>
 
