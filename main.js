@@ -123,11 +123,14 @@ if (jobs.length) {
 
 // ---- Contact form (opens the visitor's mail client; no backend yet)
 const cform = document.getElementById('cform');
+const T = document.documentElement.lang === 'en'
+  ? { invalid: 'Please enter your name, a valid email and a message.', name: 'Name', phone: 'Phone', subject: 'Website enquiry', opening: 'Opening your email app to send the message.' }
+  : { invalid: 'Vui lòng nhập họ tên, email hợp lệ và tin nhắn.', name: 'Họ và tên', phone: 'Số điện thoại', subject: 'Liên hệ từ website', opening: 'Đang mở ứng dụng email của bạn để gửi tin nhắn.' };
 if (cform) cform.addEventListener('submit', e => {
   e.preventDefault();
   const f = new FormData(cform), st = document.getElementById('cstatus');
-  if (!f.get('name').trim() || !f.get('message').trim() || !cform.email.checkValidity() || !f.get('email')) { st.textContent = 'Vui lòng nhập họ tên, email hợp lệ và tin nhắn.'; return; }
-  const body = `Họ và tên: ${f.get('name')}\nEmail: ${f.get('email')}\nSố điện thoại: ${f.get('phone')}\n\n${f.get('message')}`;
-  location.href = `mailto:info@mercurylines.com.vn?subject=${encodeURIComponent(f.get('subject') || 'Liên hệ từ website')}&body=${encodeURIComponent(body)}`;
-  st.textContent = 'Đang mở ứng dụng email của bạn để gửi tin nhắn.';
+  if (!f.get('name').trim() || !f.get('message').trim() || !cform.email.checkValidity() || !f.get('email')) { st.textContent = T.invalid; return; }
+  const body = `${T.name}: ${f.get('name')}\nEmail: ${f.get('email')}\n${T.phone}: ${f.get('phone')}\n\n${f.get('message')}`;
+  location.href = `mailto:info@mercurylines.com.vn?subject=${encodeURIComponent(f.get('subject') || T.subject)}&body=${encodeURIComponent(body)}`;
+  st.textContent = T.opening;
 });
