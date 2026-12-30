@@ -7,7 +7,7 @@
   <meta name="description" content="Meridian builds AI teammates that run dispatch, tracking and customer updates for freight and logistics teams.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -18,10 +18,10 @@
         Meridian
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#product">Platform</a>
-        <a href="#solutions">Solutions</a>
-        <a href="#results">Customers</a>
-        <a href="#about">Newsroom</a>
+        <a href="#platform">Platform</a>
+        <a href="#industries">Solutions</a>
+        <a href="#customers">Customers</a>
+        <a href="#esi">Newsroom</a>
         <a href="#contact">Careers</a>
         <a class="btn-demo" href="#contact">Book a demo <i>→</i></a>
       </nav>
@@ -41,52 +41,81 @@
       </div>
     </section>
 
-    <section class="section" id="product">
-      <p class="eyebrow">Product</p>
-      <h2>An AI workforce that handles the work between the work</h2>
-      <div class="grid3">
-        <article class="card"><span class="num">01</span><h3>Dispatch &amp; booking</h3><p>Answers carrier calls, quotes lanes and confirms loads around the clock, then writes everything back to your TMS.</p></article>
-        <article class="card"><span class="num">02</span><h3>Tracking &amp; check-calls</h3><p>Chases drivers for status, flags late pickups early and escalates only when a human needs to step in.</p></article>
-        <article class="card"><span class="num">03</span><h3>Customer updates</h3><p>Sends proactive ETAs and exception notices by phone, email or portal, in your tone of voice.</p></article>
+    <section class="block" id="customers">
+      <div class="wrap">
+        <div class="head-row"><h2>Deployed in the <span class="dim">real world.</span></h2><a class="tag-link" href="#contact">Customers <i>→</i></a></div>
+        <div class="pgrid"><a class="pcard" href="#contact"><div class="pimg" style="background-image:url(assets/dep-1.jpg)"><span class="go">↗</span></div><small>Global scale</small><h3>12 live workflows across 3 regions</h3></a><a class="pcard" href="#contact"><div class="pimg" style="background-image:url(assets/dep-2.jpg)"><span class="go">↗</span></div><small>Customer experience</small><h3>9.2/10 carrier satisfaction in the first weeks</h3></a><a class="pcard" href="#contact"><div class="pimg" style="background-image:url(assets/dep-3.jpg)"><span class="go">↗</span></div><small>Performance</small><h3>72% autonomous check-calls on live loads</h3></a><a class="pcard" href="#contact"><div class="pimg" style="background-image:url(assets/dep-4.jpg)"><span class="go">↗</span></div><small>Speed to deploy</small><h3>Production-ready in 6 weeks</h3></a></div>
       </div>
     </section>
 
-    <section class="section dark" id="solutions">
-      <p class="eyebrow">Solutions</p>
-      <h2>Built for every seat in the supply chain</h2>
-      <div class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" data-tab="brokers">Brokers</button>
-        <button role="tab" aria-selected="false" data-tab="carriers">Carriers</button>
-        <button role="tab" aria-selected="false" data-tab="shippers">Shippers</button>
-        <button role="tab" aria-selected="false" data-tab="3pl">3PLs</button>
+    <section class="block" id="platform">
+      <div class="wrap split">
+        <div>
+          <h2>The platform to build &amp; orchestrate freight agents.</h2>
+          <a class="btn-black" href="#contact">Platform overview</a>
+          <ul class="rules">
+            <li><h3>Agent performance is evaluated</h3><p>Every agent is tested end-to-end before deployment and audited on live loads in production.</p></li>
+            <li><h3>Agents collect &amp; learn from context</h3><p>Real-world experience builds lane and customer context that feeds insight and constant improvement.</p></li>
+            <li><h3>Humans interface with agents</h3><p>Custom interfaces fit how your team works, surface insight and keep people in control of exceptions.</p></li>
+          </ul>
+        </div>
+        <svg class="diamond" viewBox="0 0 420 420" role="img" aria-label="Platform architecture: agents surrounded by performance, interfaces, context and enterprise integrations">
+          <polygon points="10,210 210,10 210,210" fill="#2d2d2d"/>
+          <polygon points="210,10 410,210 210,210" fill="#76706a"/>
+          <polygon points="410,210 210,410 210,210" fill="#b8ada1"/>
+          <polygon points="210,410 10,210 210,210" fill="#fff" stroke="#222" stroke-width="1" stroke-dasharray="2 3"/>
+          <polygon points="210,148 272,210 210,272 148,210" fill="#fff"/>
+          <g font-family="Inter Tight, sans-serif" fill="#fff">
+            <g font-size="6.5" fill="#cfcac4" text-anchor="end"><text x="190" y="104">Benchmarks</text><text x="190" y="114">Tests</text><text x="190" y="124">Audits</text><text x="190" y="134">Self-improving agents</text></g>
+            <text x="186" y="148" font-size="9" text-anchor="end" letter-spacing=".4">PERFORMANCE</text>
+            <text x="298" y="200" font-size="9" letter-spacing=".4">INTERFACES</text>
+            <text x="228" y="276" font-size="9" fill="#111" letter-spacing=".4">CONTEXT</text>
+            <g font-size="6.5" fill="#3b3732"><text x="228" y="288">Memory</text><text x="228" y="298">Lane history</text><text x="228" y="308">External systems</text></g>
+            <text x="88" y="236" font-size="9" fill="#111" letter-spacing=".4">ENTERPRISE</text><text x="88" y="247" font-size="9" fill="#111" letter-spacing=".4">INTEGRATIONS</text>
+            <text x="210" y="196" font-size="8" fill="#111" text-anchor="middle" letter-spacing=".4">AGENTS</text>
+            <g font-size="5.5" fill="#555" text-anchor="middle"><text x="210" y="207">Workflows</text><text x="210" y="215">Voice AI</text><text x="210" y="223">Reasoning</text><text x="210" y="231">Scalability</text></g>
+            <text x="224" y="26" font-size="9" fill="#111" letter-spacing=".4">CONSOLE</text><text x="224" y="36" font-size="6" fill="#555">End-to-end freight operations</text>
+          </g>
+        </svg>
       </div>
-      <div class="panel" id="panel"></div>
     </section>
 
-    <section class="section" id="results">
-      <p class="eyebrow">Results</p>
-      <h2>Measured in loads moved, not demos given</h2>
-      <div class="stats">
-        <div><strong data-count="3.2" data-suffix="M">0</strong><span>calls handled per year</span></div>
-        <div><strong data-count="68" data-suffix="%">0</strong><span>of check-calls fully automated</span></div>
-        <div><strong data-count="24" data-suffix="/7">0</strong><span>coverage across every time zone</span></div>
-        <div><strong data-count="9" data-suffix=" wks">0</strong><span>from kickoff to live</span></div>
+    <section class="block" id="industries">
+      <div class="wrap">
+        <div class="head-split"><h2>Serving the industries that move the world.</h2><p>The work your freight network runs on, orchestrated end to end. Built for your segment. Shaped to how your company runs.</p></div>
       </div>
-      <blockquote class="quote">
-        <p>“Our team stopped living in the phone queue. Exceptions get a human, everything else just gets done.”</p>
-        <cite>VP Operations, mid-size freight brokerage</cite>
-      </blockquote>
+      <div class="track" id="track"><article class="icard" style="background-image:url(assets/ind-1.jpg)"><small>01</small><h3>Freight brokerage</h3></article><article class="icard" style="background-image:url(assets/ind-2.jpg)"><small>02</small><h3>Trucking</h3></article><article class="icard" style="background-image:url(assets/ind-3.jpg)"><small>03</small><h3>Warehousing</h3></article><article class="icard" style="background-image:url(assets/ind-4.jpg)"><small>04</small><h3>Ocean &amp; ports</h3></article><article class="icard" style="background-image:url(assets/ind-5.jpg)"><small>05</small><h3>Air cargo</h3></article><article class="icard" style="background-image:url(assets/ind-6.jpg)"><small>06</small><h3>Last-mile</h3></article><article class="icard" style="background-image:url(assets/ind-7.jpg)"><small>07</small><h3>Cold chain</h3></article></div>
+      <div class="carousel-ctl"><button id="prev" aria-label="Previous">←</button><span id="dots"></span><button id="next" aria-label="Next">→</button></div>
     </section>
 
-    <section class="section" id="about">
-      <p class="eyebrow">Why Meridian</p>
-      <h2>Enterprise-ready from day one</h2>
-      <ul class="checks">
-        <li>Native integrations with major TMS, ELD and email platforms</li>
-        <li>Full call transcripts, audit trail and human handoff</li>
-        <li>SOC 2-aligned controls with role-based access</li>
-        <li>Tuned on your lanes, rules and customer preferences</li>
-      </ul>
+    <section class="taupe" id="results">
+      <div class="wrap">
+        <h2>We handle the work that matters most.</h2>
+        <div class="boxes">
+          <div class="box3">
+            <article><small><b></b>Depth</small><h3>Complex workflows</h3><p>Workflows built for the mess of real freight, with granular rules for every lane, customer and exception.</p></article>
+            <article><small><b></b>Ownership</small><h3>Entirely yours</h3><p>A fully custom, transparent platform that plugs into your TMS and fits the way your team works.</p></article>
+            <article><small><b></b>Breadth</small><h3>Shared context</h3><p>When one agent learns something on one lane, every agent gets better on every lane.</p></article>
+          </div>
+          <div class="box4">
+            <div><strong data-count="15" data-suffix="M+">0</strong><small>Interactions / month</small></div>
+            <div><strong data-count="70" data-suffix="%+">0</strong><small>Autonomous resolution</small></div>
+            <div><strong data-count="75" data-suffix="%">0</strong><small>Cost reduction</small></div>
+            <div><strong data-count="10" data-suffix="X">0</strong><small>Capacity increase</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block esi" id="esi">
+      <div class="wrap split">
+        <div>
+          <h2>Operations that get smarter with every load.</h2>
+          <p class="sub">The context your agents capture compounds into a living model of your network that improves with every task.</p>
+          <a class="btn-black" href="#contact">Explore <i>→</i></a>
+        </div>
+        <svg class="octa" id="octa" viewBox="0 0 400 400" aria-hidden="true"></svg>
+      </div>
     </section>
 
     <section class="cta" id="contact">
@@ -98,7 +127,7 @@
 
   <footer class="footer">
     <span>© 2025 Meridian. Demo site.</span>
-    <nav aria-label="Footer"><a href="#product">Product</a><a href="#solutions">Solutions</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+    <nav aria-label="Footer"><a href="#platform">Platform</a><a href="#industries">Solutions</a><a href="#customers">Customers</a><a href="#contact">Contact</a></nav>
   </footer>
 
   <script src="main.js"></script>

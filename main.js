@@ -2,61 +2,10 @@ const nav = document.getElementById('nav');
 const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 40);
 onScroll();
 addEventListener('scroll', onScroll, { passive: true });
-
-// Solutions tabs
-const content = {
-  brokers: ['Win more freight, cover it faster', 'Meridian quotes inbound requests, calls carriers in parallel and books coverage while your reps work the high-value accounts.'],
-  carriers: ['Fewer calls, more miles', 'Automate load confirmations, driver check-ins and paperwork chasing so dispatchers focus on the road ahead.'],
-  shippers: ['Visibility without the status emails', 'Get proactive ETAs and exception alerts across every lane and provider, without chasing anyone.'],
-  '3pl': ['Scale volume, not headcount', 'Handle seasonal peaks and new accounts with an AI team that learns each customer’s rules.']
-};
-const panel = document.getElementById('panel');
-const tabs = document.querySelectorAll('.tabs button');
-function show(key) {
-  const [title, body] = content[key];
-  panel.replaceChildren();
-  const h = document.createElement('h3'); h.textContent = title;
-  const p = document.createElement('p'); p.textContent = body;
-  panel.append(h, p);
-  tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === key)));
-}
-tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.tab)));
-show('brokers');
-
-// Reveal on scroll + count-up
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('in');
-    e.target.querySelectorAll?.('[data-count]').forEach(countUp);
-    io.unobserve(e.target);
-  });
-}, { threshold: 0.2 });
-document.querySelectorAll('.card, .stats, .quote, .checks li, h2').forEach(el => { el.classList.add('reveal'); io.observe(el); });
-
-function countUp(el) {
-  const end = parseFloat(el.dataset.count), suffix = el.dataset.suffix || '';
-  const dec = String(end).includes('.') ? 1 : 0;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = end.toFixed(dec) + suffix; return; }
-  const t0 = performance.now();
-  const step = now => {
-    const k = Math.min((now - t0) / 1200, 1);
-    el.textContent = (end * (1 - Math.pow(1 - k, 3))).toFixed(dec) + suffix;
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Hero tile grid (0 = empty, 1 = outlined cell, a letter = photo tile)
-const layout = [
-  '000011000',
-  '001111010',
-  '0111a1111',
-  '0111111b1',
-  '011111111',
-  '0011110c1',
-  '000111110'
-];
+const layout = ['000011000','001111010','0111a1111','0111111b1','011111111','0011110c1','000111110'];
 const photos = { a: 'assets/tile-1.jpg', b: 'assets/tile-2.jpg', c: 'assets/tile-3.jpg' };
 const tilesEl = document.getElementById('tiles');
 layout.forEach((row, r) => [...row].forEach((ch, c) => {
@@ -66,3 +15,59 @@ layout.forEach((row, r) => [...row].forEach((ch, c) => {
   d.style.animationDelay = `${(r + c) * 70}ms`;
   tilesEl.appendChild(d);
 }));
+
+// Reveal on scroll + count-up
+function countUp(el) {
+  const end = parseFloat(el.dataset.count), suffix = el.dataset.suffix || '';
+  if (reduced) { el.textContent = end + suffix; return; }
+  const t0 = performance.now();
+  const step = now => {
+    const k = Math.min((now - t0) / 1200, 1);
+    el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))) + suffix;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const io = new IntersectionObserver(entries => entries.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in');
+  e.target.querySelectorAll('[data-count]').forEach(countUp);
+  io.unobserve(e.target);
+}), { threshold: 0.15 });
+document.querySelectorAll('.pcard, .rules li, .boxes, h2, .diamond').forEach(el => { el.classList.add('reveal'); io.observe(el); });
+
+// Industries carousel
+const track = document.getElementById('track'), prev = document.getElementById('prev'), next = document.getElementById('next'), dots = document.getElementById('dots');
+const cards = [...track.children];
+const step = () => cards[0].getBoundingClientRect().width + 12;
+const pages = 5;
+for (let i = 0; i < pages; i++) dots.appendChild(document.createElement('i'));
+function sync() {
+  const max = track.scrollWidth - track.clientWidth;
+  const p = max > 0 ? Math.round(track.scrollLeft / max * (pages - 1)) : 0;
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i === p));
+  prev.disabled = track.scrollLeft <= 2;
+  next.disabled = track.scrollLeft >= max - 2;
+}
+prev.onclick = () => track.scrollBy({ left: -step() * 2, behavior: 'smooth' });
+next.onclick = () => track.scrollBy({ left: step() * 2, behavior: 'smooth' });
+track.addEventListener('scroll', sync, { passive: true });
+sync();
+
+// Wireframe octahedron (rotating, projected to 2D)
+const octa = document.getElementById('octa');
+const V = [[0,-1.15,0],[0,1.15,0],[-1,0,0],[1,0,0],[0,0,-1],[0,0,1]];
+const E = [[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]];
+const NS = 'http://www.w3.org/2000/svg';
+const lines = E.map(() => octa.appendChild(document.createElementNS(NS, 'line')));
+function draw(t) {
+  const cy = Math.cos(t), sy = Math.sin(t), tilt = 0.45, ct = Math.cos(tilt), st = Math.sin(tilt);
+  const P = V.map(([x, y, z]) => {
+    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    const y2 = y * ct - z1 * st;
+    return [200 + x1 * 150, 200 + y2 * 150];
+  });
+  E.forEach(([a, b], i) => { const l = lines[i]; l.setAttribute('x1', P[a][0]); l.setAttribute('y1', P[a][1]); l.setAttribute('x2', P[b][0]); l.setAttribute('y2', P[b][1]); });
+}
+draw(0.6);
+if (!reduced) { const loop = ms => { draw(0.6 + ms / 6000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
