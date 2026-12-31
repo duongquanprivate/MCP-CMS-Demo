@@ -106,7 +106,7 @@ function migrate(PDO $pdo): void
     $tail = $mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
     $tables = [
         'users' => "id $id, email VARCHAR(191) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL,
-                    password_hash VARCHAR(255) NOT NULL, role VARCHAR(16) NOT NULL DEFAULT 'editor',
+                    password_hash VARCHAR(255) NOT NULL, role VARCHAR(16) NOT NULL DEFAULT 'editor', must_change_password INT NOT NULL DEFAULT 0,
                     created_at VARCHAR(19) NOT NULL, last_login_at VARCHAR(19) NULL",
         'fields' => "id $id, page VARCHAR(64) NOT NULL, lang VARCHAR(5) NOT NULL, fkey VARCHAR(64) NOT NULL,
                     value $long NOT NULL, updated_at VARCHAR(19) NOT NULL, updated_by VARCHAR(120) NULL,
@@ -148,6 +148,10 @@ function migrate(PDO $pdo): void
         ? (bool)$pdo->query("SHOW COLUMNS FROM api_tokens LIKE 'expires_at'")->fetch()
         : in_array('expires_at', array_column($pdo->query('PRAGMA table_info(api_tokens)')->fetchAll(), 'name'), true);
     if (!$hasCol) $pdo->exec('ALTER TABLE api_tokens ADD COLUMN expires_at VARCHAR(19) NULL');
+    $hasMust = $mysql
+        ? (bool)$pdo->query("SHOW COLUMNS FROM users LIKE 'must_change_password'")->fetch()
+        : in_array('must_change_password', array_column($pdo->query('PRAGMA table_info(users)')->fetchAll(), 'name'), true);
+    if (!$hasMust) $pdo->exec('ALTER TABLE users ADD COLUMN must_change_password INT NOT NULL DEFAULT 0');
     $indexes = [
         'items' => ['idx_items_coll' => '(collection, sort)'],
         'messages' => ['idx_messages_created' => '(created_at)'],

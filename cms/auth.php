@@ -29,7 +29,7 @@ function current_user(): ?array
     if ($user !== false) return $user;
     $user = null;
     if (!empty($_SESSION['uid'])) {
-        $st = db()->prepare('SELECT id, email, name, role, created_at, last_login_at FROM users WHERE id = ?');
+        $st = db()->prepare('SELECT id, email, name, role, created_at, last_login_at, must_change_password FROM users WHERE id = ?');
         $st->execute([(int)$_SESSION['uid']]);
         $user = $st->fetch() ?: null;
     }
@@ -96,10 +96,23 @@ function user_create(string $email, string $name, string $password, string $role
     return (int)db()->lastInsertId();
 }
 
-function user_set_password(int $id, string $password): void
+/** Set a password. $temporary: the user must choose their own at the next sign-in. */
+function user_set_password(int $id, string $password, bool $temporary = false): void
 {
     if (strlen($password) < 10) throw new ValidationError(['Mật khẩu cần ít nhất 10 ký tự.']);
-    db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+    db()->prepare('UPDATE users SET password_hash = ?, must_change_password = ? WHERE id = ?')->execute([password_hash($password, PASSWORD_DEFAULT), $temporary ? 1 : 0, $id]);
+}
+/** A random temporary password that is easy to read out: three groups of letters and digits. */
+function random_temp_password(): string
+{
+    $chars = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    $out = [];
+    for ($g = 0; $g < 3; $g++) {
+        $s = '';
+        for ($i = 0; $i < 5; $i++) $s .= $chars[random_int(0, strlen($chars) - 1)];
+        $out[] = $s;
+    }
+    return implode('-', $out);
 }
 
 /* ---------- API tokens ---------- */

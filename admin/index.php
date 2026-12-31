@@ -155,6 +155,12 @@ try {
     if ($r === 'logout' && $post) { logout(); redirect('login'); }
 
     $s0 = $seg[0] ?? '';
+    // A temporary password (set by an administrator) must be replaced before anything else.
+    $mustChange = !empty(current_user()['must_change_password']);
+    if ($mustChange && $s0 !== 'settings') {
+        flash('Bạn đang dùng mật khẩu tạm. Hãy đặt mật khẩu mới để tiếp tục.', 'err');
+        redirect('settings', ['tab' => 'profile']);
+    }
 
     // ---- Dashboard
     if ($s0 === '') {
@@ -342,6 +348,7 @@ try {
         if ($post) {
             $act = (string)($_POST['action'] ?? '');
             try {
+                if ($mustChange && $act !== 'password') throw new ValidationError(['Hãy đổi mật khẩu tạm trước.']);
                 if ($act === 'password') {
                     $st = db()->prepare('SELECT password_hash FROM users WHERE id = ?');
                     $st->execute([$me['id']]);
@@ -361,6 +368,19 @@ try {
                     require_admin();
                     oauth_revoke_family((string)($_POST['family'] ?? ''));
                     flash('Đã ngắt kết nối ứng dụng.');
+                } elseif ($act === 'reset_password') {
+                    require_admin();
+                    $id = (int)($_POST['id'] ?? 0);
+                    if ($id === (int)$me['id']) throw new ValidationError(['Để đổi mật khẩu của chính bạn, dùng mục Đổi mật khẩu ở tab Tài khoản.']);
+                    $st = db()->prepare('SELECT email FROM users WHERE id = ?');
+                    $st->execute([$id]);
+                    $email = $st->fetchColumn();
+                    if (!$email) throw new ValidationError(['Không tìm thấy người dùng.']);
+                    $temp = trim((string)($_POST['temp'] ?? ''));
+                    $generated = $temp === '';
+                    if ($generated) $temp = random_temp_password();
+                    user_set_password($id, $temp, true);
+                    flash('Đã đặt lại mật khẩu cho ' . $email . '. Mật khẩu tạm' . ($generated ? ' (tự tạo, chỉ hiện lần này)' : '') . ': ' . $temp . ' . Họ phải đổi mật khẩu khi đăng nhập.');
                 } elseif ($act === 'user') {
                     require_admin();
                     user_create((string)($_POST['email'] ?? ''), (string)($_POST['name'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_POST['role'] ?? 'editor'));
@@ -373,11 +393,11 @@ try {
             }
             if ($newToken === null) redirect('settings', ['tab' => $_POST['tab'] ?? 'profile']);
         }
-        $tab = $newToken ? 'api' : (string)($_GET['tab'] ?? 'profile');
+        $tab = $newToken ? 'api' : ($mustChange ? 'profile' : (string)($_GET['tab'] ?? 'profile'));
         view('settings', ['tab' => in_array($tab, ['profile', 'api', 'users'], true) ? $tab : 'profile', 'newToken' => $newToken,
             'tokens' => $me['role'] === 'admin' ? tokens_list() : [],
             'grants' => $me['role'] === 'admin' ? oauth_grants() : [],
-            'users' => $me['role'] === 'admin' ? db()->query('SELECT id, email, name, role, created_at, last_login_at FROM users ORDER BY id')->fetchAll() : []]);
+            'users' => $me['role'] === 'admin' ? db()->query('SELECT id, email, name, role, created_at, last_login_at, must_change_password FROM users ORDER BY id')->fetchAll() : []]);
     }
 
     http_response_code(404);

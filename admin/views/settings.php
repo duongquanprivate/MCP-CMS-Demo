@@ -2,7 +2,7 @@
 $title = 'Cài đặt';
 $crumbs = [['Cài đặt', null]];
 $isAdmin = $user['role'] === 'admin';
-$tabs = ['profile' => 'Tài khoản'] + ($isAdmin ? ['api' => 'API & MCP', 'users' => 'Người dùng'] : []);
+$tabs = ['profile' => 'Tài khoản'] + ($isAdmin && empty($user['must_change_password']) ? ['api' => 'API & MCP', 'users' => 'Người dùng'] : []);
 if (!isset($tabs[$tab])) $tab = 'profile';
 $csrf = '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
 $base = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
@@ -19,7 +19,7 @@ $base = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off' ? 'http
       <div class="card"><dl class="kv"><dt>Tên</dt><dd><?= e($user['name']) ?></dd><dt>Email</dt><dd><?= e($user['email']) ?></dd><dt>Vai trò</dt><dd><?= $isAdmin ? 'Quản trị viên' : 'Biên tập viên' ?></dd><dt>Đăng nhập lần trước</dt><dd><?= e(local_time($user['last_login_at'])) ?></dd></dl></div>
     </section>
     <section class="set-row">
-      <div><h2>Đổi mật khẩu</h2><p class="muted">Ít nhất 10 ký tự.</p></div>
+      <div><h2>Đổi mật khẩu</h2><p class="muted"><?= !empty($user['must_change_password']) ? '<b>Bạn đang dùng mật khẩu tạm.</b> Nhập mật khẩu tạm vào ô "hiện tại" và đặt mật khẩu mới.' : '' ?> Ít nhất 10 ký tự.</p></div>
       <form class="card" method="post"><?= $csrf ?><input type="hidden" name="action" value="password"><input type="hidden" name="tab" value="profile">
         <label class="fld"><span>Mật khẩu hiện tại</span><input type="password" name="current" required autocomplete="current-password"></label>
         <label class="fld"><span>Mật khẩu mới</span><input type="password" name="new" required minlength="10" autocomplete="new-password"></label>
@@ -109,8 +109,22 @@ curl -X PATCH -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/js
       <div>
         <div class="card flush">
           <table class="table">
-            <thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Đăng nhập gần nhất</th></tr></thead>
-            <tbody><?php foreach ($users as $u): ?><tr><td><b><?= e($u['name']) ?></b></td><td><?= e($u['email']) ?></td><td><span class="tag"><?= $u['role'] === 'admin' ? 'Quản trị viên' : 'Biên tập viên' ?></span></td><td class="muted"><?= e(time_ago($u['last_login_at'])) ?></td></tr><?php endforeach ?></tbody>
+            <thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Đăng nhập gần nhất</th><th class="r">Mật khẩu</th></tr></thead>
+            <tbody><?php foreach ($users as $u): ?><tr><td><b><?= e($u['name']) ?></b></td><td><?= e($u['email']) ?></td><td><span class="tag"><?= $u['role'] === 'admin' ? 'Quản trị viên' : 'Biên tập viên' ?></span></td><td class="muted"><?= e(time_ago($u['last_login_at'])) ?></td>
+              <td class="r">
+                <?php if ((int)$u['id'] === (int)$user['id']): ?><span class="muted small">Đổi ở tab Tài khoản</span>
+                <?php else: ?>
+                  <?php if (!empty($u['must_change_password'])): ?><span class="tag">Chờ đổi mật khẩu</span><?php endif ?>
+                  <details class="reset-pw">
+                    <summary class="btn btn-sm">Đặt lại</summary>
+                    <form method="post"><?= $csrf ?><input type="hidden" name="action" value="reset_password"><input type="hidden" name="tab" value="users"><input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
+                      <label class="fld sm"><span>Mật khẩu tạm mới cho <?= e($u['email']) ?></span>
+                        <input type="text" name="temp" minlength="10" autocomplete="off" spellcheck="false" placeholder="Để trống để tự tạo ngẫu nhiên"></label>
+                      <button class="btn btn-sm btn-primary" data-confirm="Đặt lại mật khẩu của <?= e($u['email']) ?>? Họ sẽ phải đổi mật khẩu khi đăng nhập.">Đặt mật khẩu tạm</button>
+                    </form>
+                  </details>
+                <?php endif ?>
+              </td></tr><?php endforeach ?></tbody>
           </table>
         </div>
         <form class="card" method="post"><?= $csrf ?><input type="hidden" name="action" value="user"><input type="hidden" name="tab" value="users">
