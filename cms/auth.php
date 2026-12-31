@@ -105,20 +105,21 @@ function user_set_password(int $id, string $password): void
 /* ---------- API tokens ---------- */
 
 /** Create a token; the plain value is returned once and only its SHA-256 hash is stored. */
-function token_create(int $userId, string $name, string $scope): string
+function token_create(int $userId, string $name, string $scope, ?int $ttlDays = null): string
 {
     if (!in_array($scope, ['read', 'write'], true)) throw new ValidationError(['Quyền không hợp lệ.']);
     $name = trim($name);
     if ($name === '' || mb_strlen($name) > 120) throw new ValidationError(['Hãy đặt tên cho token.']);
     $plain = 'mcms_' . bin2hex(random_bytes(24));
-    db()->prepare('INSERT INTO api_tokens (user_id, name, token_hash, prefix, scope, created_at) VALUES (?, ?, ?, ?, ?, ?)')
-        ->execute([$userId, $name, hash('sha256', $plain), substr($plain, 0, 12), $scope, now()]);
+    $expires = $ttlDays ? gmdate('Y-m-d H:i:s', time() + $ttlDays * 86400) : null;
+    db()->prepare('INSERT INTO api_tokens (user_id, name, token_hash, prefix, scope, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        ->execute([$userId, $name, hash('sha256', $plain), substr($plain, 0, 12), $scope, now(), $expires]);
     return $plain;
 }
 
 function tokens_list(): array
 {
-    return db()->query('SELECT t.id, t.name, t.prefix, t.scope, t.created_at, t.last_used_at, t.revoked_at, u.email
+    return db()->query('SELECT t.id, t.name, t.prefix, t.scope, t.created_at, t.last_used_at, t.revoked_at, t.expires_at, u.email
         FROM api_tokens t LEFT JOIN users u ON u.id = t.user_id ORDER BY t.id DESC')->fetchAll();
 }
 
@@ -136,8 +137,8 @@ function token_from_request(): ?array
     }
     if (!preg_match('~^Bearer\s+(mcms_[a-f0-9]{48})$~', trim($h), $m)) return null;
     $st = db()->prepare('SELECT t.*, u.email, u.name AS user_name, u.role FROM api_tokens t JOIN users u ON u.id = t.user_id
-        WHERE t.token_hash = ? AND t.revoked_at IS NULL');
-    $st->execute([hash('sha256', $m[1])]);
+        WHERE t.token_hash = ? AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > ?)');
+    $st->execute([hash('sha256', $m[1]), now()]);
     $t = $st->fetch();
     if (!$t) return null;
     if ($t['last_used_at'] === null || strtotime($t['last_used_at'] . ' UTC') < time() - 60) {

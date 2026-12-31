@@ -122,7 +122,7 @@ function migrate(PDO $pdo): void
                     ip VARCHAR(45) NULL, is_read INT NOT NULL DEFAULT 0, created_at VARCHAR(19) NOT NULL",
         'api_tokens' => "id $id, user_id INT NOT NULL, name VARCHAR(120) NOT NULL, token_hash CHAR(64) NOT NULL UNIQUE,
                     prefix VARCHAR(16) NOT NULL, scope VARCHAR(16) NOT NULL DEFAULT 'read',
-                    created_at VARCHAR(19) NOT NULL, last_used_at VARCHAR(19) NULL, revoked_at VARCHAR(19) NULL",
+                    created_at VARCHAR(19) NOT NULL, last_used_at VARCHAR(19) NULL, revoked_at VARCHAR(19) NULL, expires_at VARCHAR(19) NULL",
         'site_pages' => "id $id, slug VARCHAR(64) NOT NULL UNIQUE, label VARCHAR(120) NOT NULL, layout VARCHAR(12) NOT NULL DEFAULT 'site',
                     title VARCHAR(255) NOT NULL DEFAULT '', description VARCHAR(500) NOT NULL DEFAULT '', head $long NOT NULL, body $long NOT NULL,
                     status VARCHAR(16) NOT NULL DEFAULT 'draft', created_at VARCHAR(19) NOT NULL, updated_at VARCHAR(19) NOT NULL, updated_by VARCHAR(120) NULL",
@@ -143,6 +143,11 @@ function migrate(PDO $pdo): void
     foreach ($tables as $name => $cols) {
         $pdo->exec("CREATE TABLE IF NOT EXISTS $name ($cols)$tail");
     }
+    // Columns added after the first release (CREATE TABLE IF NOT EXISTS does not add them to existing tables).
+    $hasCol = $mysql
+        ? (bool)$pdo->query("SHOW COLUMNS FROM api_tokens LIKE 'expires_at'")->fetch()
+        : in_array('expires_at', array_column($pdo->query('PRAGMA table_info(api_tokens)')->fetchAll(), 'name'), true);
+    if (!$hasCol) $pdo->exec('ALTER TABLE api_tokens ADD COLUMN expires_at VARCHAR(19) NULL');
     $indexes = [
         'items' => ['idx_items_coll' => '(collection, sort)'],
         'messages' => ['idx_messages_created' => '(created_at)'],

@@ -33,12 +33,16 @@ function error_page(string $msg): never
         . '<p class="muted small">Hãy quay lại ứng dụng và thử kết nối lại.</p></div>');
 }
 
-function back_to_client(array $req, array $params): never
+function client_url(array $req, array $params): string
 {
     $params['iss'] = oauth_issuer();
     if ($req['state'] !== null) $params['state'] = $req['state'];
     $uri = $req['redirect_uri'];
-    header('Location: ' . $uri . (str_contains($uri, '?') ? '&' : '?') . http_build_query($params), true, 302);
+    return $uri . (str_contains($uri, '?') ? '&' : '?') . http_build_query($params);
+}
+function back_to_client(array $req, array $params): never
+{
+    header('Location: ' . client_url($req, $params), true, 302);
     exit;
 }
 
@@ -93,7 +97,8 @@ if ($user && in_array($action, ['approve', 'deny'], true)) {
     $scopes = ['cms:read'];
     if (in_array('cms:write', $req['scopes'], true) && !empty($_POST['write'])) $scopes[] = 'cms:write';
     $code = oauth_code_create($client, (int)$user['id'], $req['redirect_uri'], $req['challenge'], $scopes, $req['resource']);
-    back_to_client($req, ['code' => $code]);
+    if (empty($_POST['apikey'])) back_to_client($req, ['code' => $code]);
+    $keyDone = ['code' => $code, 'scopes' => $scopes];
 }
 
 // ---- 4. Render
@@ -117,6 +122,17 @@ if (!$user) {
         . '<button class="btn btn-primary btn-block">Đăng nhập</button></form></div>');
 }
 
+if (!empty($keyDone)) {
+    // Also issue an API key for clients that cannot use OAuth tokens (bearer token in a config file). Shown once.
+    $write = in_array('cms:write', $keyDone['scopes'], true);
+    $key = token_create((int)$user['id'], 'OAuth: ' . mb_substr($client['client_name'], 0, 100), $write ? 'write' : 'read', OAUTH_APIKEY_DAYS);
+    $until = (new DateTime('@' . (time() + OAUTH_APIKEY_DAYS * 86400)))->setTimezone(new DateTimeZone('Asia/Ho_Chi_Minh'))->format('d/m/Y');
+    page('Khoá API của bạn', $head . '<div class="oauth-card"><h1>Đã cho phép <b>' . e($client['client_name']) . '</b></h1>'
+        . '<p class="muted">Kết nối OAuth đã sẵn sàng. Nếu ứng dụng không tự đăng nhập được, dùng khoá API này làm Bearer token. Khoá chỉ hiện một lần.</p>'
+        . '<label class="fld"><span>Khoá API (' . ($write ? 'đọc và ghi' : 'chỉ đọc') . ', hết hạn ' . e($until) . ')</span><input class="mono" readonly value="' . e($key) . '" onclick="this.select()"></label>'
+        . '<p class="muted small">Ví dụ cho Codex: đặt biến môi trường <span class="mono">MARKDAO_CMS_TOKEN</span> bằng khoá này và thêm <span class="mono">bearer_token_env_var = "MARKDAO_CMS_TOKEN"</span> vào cấu hình MCP. Thu hồi khoá bất cứ lúc nào ở Cài đặt → API &amp; MCP.</p>'
+        . '<div class="oauth-actions"><a class="btn btn-primary" href="' . e(client_url($req, ['code' => $keyDone['code']])) . '">Tiếp tục về ' . e($client['client_name']) . '</a></div></div>');
+}
 $wantsWrite = in_array('cms:write', $req['scopes'], true);
 $kind = $client['kind'] === 'cimd' ? 'Danh tính ứng dụng được xác minh qua ' . e(parse_url($client['client_id'], PHP_URL_HOST) ?: '') : 'Ứng dụng tự đăng ký lúc kết nối, chưa được xác minh';
 page('Cho phép truy cập', $head . '<div class="oauth-card">'
@@ -127,6 +143,7 @@ page('Cho phép truy cập', $head . '<div class="oauth-card">'
     . '<label class="oauth-perm"><input type="checkbox" checked disabled><span><b>Đọc nội dung</b><small>' . e(OAUTH_SCOPES['cms:read']) . '</small></span></label>'
     . ($wantsWrite ? '<label class="oauth-perm"><input type="checkbox" name="write" value="1" checked><span><b>Chỉnh sửa nội dung</b><small>' . e(OAUTH_SCOPES['cms:write']) . '. Bỏ chọn để chỉ cho đọc.</small></span></label>' : '')
     . '</div>'
+    . '<label class="oauth-perm"><input type="checkbox" name="apikey" value="1" checked><span><b>Tạo thêm khoá API (' . OAUTH_APIKEY_DAYS . ' ngày)</b><small>Hiện một lần sau khi cho phép, để dán vào ứng dụng không dùng được OAuth. Thu hồi được ở Cài đặt.</small></span></label>'
     . '<div class="oauth-note"><p>Sau khi cho phép, bạn sẽ được chuyển về <b class="mono">' . e($targetLabel) . '</b></p><p class="muted small">' . $kind . '. Chỉ cho phép nếu bạn vừa bắt đầu kết nối từ ' . e($name) . '. Bạn có thể ngắt kết nối bất cứ lúc nào trong Cài đặt → API &amp; MCP.</p></div>'
     . '<div class="oauth-actions"><button class="btn" name="action" value="deny">Huỷ</button><button class="btn btn-primary" name="action" value="approve">Cho phép</button></div>'
     . '</form></div>');

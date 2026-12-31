@@ -87,7 +87,8 @@ $base = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off' ? 'http
                 <td><b><?= e($t['name']) ?></b><small class="muted block">tạo <?= e(local_time($t['created_at'], 'd/m/Y')) ?></small></td>
                 <td class="mono"><?= e($t['prefix']) ?>…</td>
                 <td><span class="tag"><?= $t['scope'] === 'write' ? 'Đọc + ghi' : 'Chỉ đọc' ?></span></td>
-                <td class="muted"><?= $t['revoked_at'] ? 'Đã thu hồi' : e(time_ago($t['last_used_at'])) ?></td>
+                <td class="muted"><?= $t['revoked_at'] ? 'Đã thu hồi' : (!empty($t['expires_at']) && $t['expires_at'] <= now() ? 'Đã hết hạn' : e(time_ago($t['last_used_at']))) ?>
+                  <?php if (!$t['revoked_at'] && !empty($t['expires_at']) && $t['expires_at'] > now()): ?><small class="block">hết hạn <?= e(local_time($t['expires_at'], 'd/m/Y')) ?></small><?php endif ?></td>
                 <td class="r"><?php if (!$t['revoked_at']): ?><form method="post"><?= $csrf ?><input type="hidden" name="action" value="revoke"><input type="hidden" name="tab" value="api"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>"><button class="btn btn-sm" data-confirm="Thu hồi token “<?= e($t['name']) ?>”? Ứng dụng đang dùng sẽ mất quyền truy cập.">Thu hồi</button></form><?php endif ?></td>
               </tr>
             <?php endforeach ?>

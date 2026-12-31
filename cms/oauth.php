@@ -11,6 +11,7 @@ declare(strict_types=1);
 require_once CMS_DIR . '/http.php';
 
 const OAUTH_SCOPES = ['cms:read' => 'Xem toàn bộ nội dung, tin nhắn và thư viện ảnh', 'cms:write' => 'Sửa, thêm, xoá nội dung và tải ảnh lên'];
+const OAUTH_APIKEY_DAYS = 15;           // lifetime of the API key offered on the consent screen
 const OAUTH_CODE_TTL = 600;               // 10 minutes
 const OAUTH_ACCESS_TTL = 3600;            // 1 hour
 const OAUTH_REFRESH_TTL = 30 * 86400;     // 30 days
