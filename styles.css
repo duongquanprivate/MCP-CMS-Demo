@@ -363,6 +363,14 @@ h2 { font-size: clamp(26px, 2.8vw, 36px); }
 .article-back:hover { color: #fff; }
 .article-head h1 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.25; font-weight: 400; margin: 10px 0 18px; }
 .article-head .lead { font-size: 16px; max-width: 700px; }
+.article-head .kicker { margin-bottom: 12px; }
+.prose > p:first-child { font-size: 18px; color: #fff; }
+.prose { max-width: 720px; }
+.article-foot { max-width: 720px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 22px 0 30px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.article-foot b { color: #fff; font-weight: 500; }
+.article-share { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.article-share a { border: 1px solid var(--line); border-radius: 99px; padding: 5px 14px; color: #fff; text-decoration: none; transition: border-color .2s, background .2s; }
+.article-share a:hover { border-color: var(--blue); background: rgba(2,150,199,.12); }
 .article-cover { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin: 36px 0 10px; }
 .prose { font-family: var(--body); font-size: 16px; line-height: 1.85; color: rgba(255,255,255,.88); padding: 20px 0 40px; }
 .prose > * + * { margin-top: 1.1em; }

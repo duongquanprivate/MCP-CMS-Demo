@@ -87,6 +87,32 @@ function post_date(string $ymd, string $lang): string
     return date('d/m/Y', $t);
 }
 
+/** Plain article text to HTML: blank lines separate paragraphs, "## " starts a heading, "- " lines form a list, URLs become links. */
+function post_body_html(string $text): string
+{
+    $text = trim(str_replace("\r", '', $text));
+    if ($text === '') return '';
+    $inline = function (string $s): string {
+        $s = e($s);
+        return preg_replace_callback('~https?://[^\s<]+~', function ($m) {
+            $url = rtrim($m[0], '.,;:!?)');
+            $tail = substr($m[0], strlen($url));
+            return '<a href="' . $url . '" target="_blank" rel="noopener noreferrer nofollow">' . $url . '</a>' . $tail;
+        }, $s);
+    };
+    $out = '';
+    foreach (preg_split('~\n{2,}~', $text) as $block) {
+        $lines = array_values(array_filter(array_map('rtrim', explode("\n", $block)), fn($l) => trim($l) !== ''));
+        if (!$lines) continue;
+        if (preg_match('~^#{2,3}\s+(.+)$~', $lines[0], $h) && count($lines) === 1) { $out .= '<h2>' . $inline($h[1]) . '</h2>'; continue; }
+        if (!array_filter($lines, fn($l) => !preg_match('~^\s*[-•]\s+~u', $l))) {
+            $out .= '<ul>' . implode('', array_map(fn($l) => '<li>' . $inline(preg_replace('~^\s*[-•]\s+~u', '', $l)) . '</li>', $lines)) . '</ul>';
+            continue;
+        }
+        $out .= '<p>' . implode('<br>', array_map(fn($l) => $inline(trim($l)), $lines)) . '</p>';
+    }
+    return $out;
+}
 /** Render one news article using the news page as the layout (header and footer stay identical). */
 function render_post(string $slug, string $lang, bool $preview = false): ?string
 {
@@ -97,12 +123,15 @@ function render_post(string $slug, string $lang, bool $preview = false): ?string
     $values = fields_stored('news', $lang);
     $html = tpl_render(tpl_read($file), $file, $lang, $values, []);
     $T = $lang === 'en'
-        ? ['back' => 'All news', 'more' => 'More news', 'read' => 'Read article', 'draft' => 'Draft preview: this article is not published yet.']
-        : ['back' => 'Tất cả tin tức', 'more' => 'Tin tức khác', 'read' => 'Đọc bài viết', 'draft' => 'Bản xem trước: bài viết này chưa được đăng.'];
+        ? ['back' => 'All news', 'more' => 'More news', 'read' => 'Read article', 'draft' => 'Draft preview: this article is not published yet.', 'share' => 'Share', 'mins' => 'min read', 'src' => 'Source']
+        : ['back' => 'Tất cả tin tức', 'more' => 'Tin tức khác', 'read' => 'Đọc bài viết', 'draft' => 'Bản xem trước: bài viết này chưa được đăng.', 'share' => 'Chia sẻ', 'mins' => 'phút đọc', 'src' => 'Nguồn'];
     $title = post_value($item, 'title', $lang);
     $excerpt = post_value($item, 'body', $lang);
     $content = post_value($item, 'content', $lang);
-    if (trim($content) === '' && $excerpt !== '') $content = '<p>' . tpl_html($excerpt) . '</p>';
+    // The body is the article text; rich content (optional) continues after it.
+    $main = post_body_html($excerpt) . $content;
+    $words = count(preg_split('~\s+~u', trim(rich_text($main)), -1, PREG_SPLIT_NO_EMPTY));
+    $minutes = max(1, (int)ceil($words / 200));
     $img = (string)($item['data']['image'] ?? '');
     $date = (string)($item['data']['date'] ?? substr($item['created_at'], 0, 10));
     $source = post_value($item, 'source', $lang);
@@ -122,12 +151,17 @@ function render_post(string $slug, string $lang, bool $preview = false): ?string
         . '<article class="article">'
         . '<header class="article-head"><div class="wrap narrow">'
         . '<a class="article-back" href="' . e($listUrl) . '">← ' . e($T['back']) . '</a>'
-        . '<p class="kicker"><time datetime="' . e($date) . '">' . e(post_date($date, $lang)) . '</time>' . ($source !== '' ? ' · ' . e($source) : '') . '</p>'
+        . '<p class="kicker"><time datetime="' . e($date) . '">' . e(post_date($date, $lang)) . '</time>' . ($source !== '' ? ' · ' . e($source) : '') . ' · ' . $minutes . ' ' . e($T['mins']) . '</p>'
         . '<h1>' . e($title) . '</h1>'
-        . ($excerpt !== '' ? '<p class="lead">' . tpl_html($excerpt) . '</p>' : '')
         . '</div></header>'
         . ($img !== '' ? '<div class="wrap narrow"><img class="article-cover" src="' . e(tpl_src($img, '/')) . '" alt="' . e(post_value($item, 'image_alt', $lang)) . '"></div>' : '')
-        . '<div class="wrap narrow"><div class="prose">' . $content . '</div></div>'
+        . '<div class="wrap narrow"><div class="prose">' . $main . '</div>'
+        . '<footer class="article-foot">'
+        . ($source !== '' ? '<p class="article-src">' . e($T['src']) . ': <b>' . e($source) . '</b></p>' : '')
+        . '<div class="article-share"><span>' . e($T['share']) . '</span>'
+        . '<a href="https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode(abs_url(post_url($item, $lang))) . '" target="_blank" rel="noopener noreferrer" aria-label="Facebook">Facebook</a>'
+        . '<a href="https://www.linkedin.com/sharing/share-offsite/?url=' . rawurlencode(abs_url(post_url($item, $lang))) . '" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LinkedIn</a></div>'
+        . '</footer></div>'
         . '</article>'
         . ($more !== '' ? '<section class="more-posts"><div class="wrap narrow"><h2>' . e($T['more']) . '</h2><div class="more-grid">' . $more . '</div></div></section>' : '')
         . '</main>';
@@ -141,7 +175,7 @@ function render_post(string $slug, string $lang, bool $preview = false): ?string
     $html = preg_replace('~(<a class="lang" href=")[^"]*(")~', '${1}' . e(post_url($item, $other)) . '${2}', $html, 1);
 
     $seoTitle = post_value($item, 'seo_title', $lang) ?: $title . ' - ' . SITE_NAME;
-    $seoDesc = post_value($item, 'seo_description', $lang) ?: mb_substr(rich_text($excerpt !== '' ? $excerpt : $content), 0, 160);
+    $seoDesc = post_value($item, 'seo_description', $lang) ?: mb_substr(preg_replace('~\s+~u', ' ', rich_text($excerpt !== '' ? $excerpt : $content)), 0, 160);
     $alts = [];
     foreach (array_keys(CMS_LANGS) as $l) $alts[$l] = abs_url(post_url($item, $l));
     $meta = [

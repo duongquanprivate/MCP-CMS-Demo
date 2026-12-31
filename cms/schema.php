@@ -52,8 +52,8 @@ function cms_collections(): array
             'urls' => ['vi' => '/tin-tuc/', 'en' => '/en/news/'],
             'fields' => [
                 'title'           => ['label' => 'Tiêu đề', 'type' => 'text', 'i18n' => true, 'required' => true],
-                'body'            => ['label' => 'Tóm tắt (hiện trên thẻ tin)', 'type' => 'textarea', 'i18n' => true],
-                'content'         => ['label' => 'Nội dung bài viết', 'type' => 'richtext', 'i18n' => true],
+                'body'            => ['label' => 'Nội dung bài viết (trang chi tiết; thẻ tin chỉ hiện vài dòng đầu)', 'type' => 'textarea', 'i18n' => true],
+                'content'         => ['label' => 'Nội dung mở rộng (tuỳ chọn, hiện sau nội dung chính)', 'type' => 'richtext', 'i18n' => true],
                 'source'          => ['label' => 'Tên trang / nguồn', 'type' => 'text', 'i18n' => true],
                 'image'           => ['label' => 'Ảnh bìa', 'type' => 'image', 'alt' => 'image_alt'],
                 'image_alt'       => ['label' => 'Mô tả ảnh (alt)', 'type' => 'text', 'i18n' => true],
