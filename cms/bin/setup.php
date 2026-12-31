@@ -50,7 +50,7 @@ switch ($cmd) {
 
     case 'info':
         echo 'Driver: ' . db_driver() . "\n";
-        foreach (['users', 'fields', 'items', 'media', 'messages', 'api_tokens'] as $t) {
+        foreach (['users', 'fields', 'items', 'media', 'messages', 'api_tokens', 'oauth_clients', 'oauth_tokens'] as $t) {
             echo str_pad($t, 12) . db()->query("SELECT COUNT(*) FROM $t")->fetchColumn() . "\n";
         }
         break;
@@ -60,11 +60,11 @@ switch ($cmd) {
         if (!is_file($cfg['DB_PATH'])) { fwrite(STDERR, "SQLite file not found: {$cfg['DB_PATH']}\n"); exit(1); }
         $src = new PDO('sqlite:' . $cfg['DB_PATH'], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
         $dst = db();
-        foreach (['users', 'fields', 'items', 'media', 'messages', 'api_tokens'] as $t) {
+        foreach (['users', 'fields', 'items', 'media', 'messages', 'api_tokens', 'oauth_clients', 'oauth_tokens'] as $t) {
             if ((int)$dst->query("SELECT COUNT(*) FROM $t")->fetchColumn() > 0) { fwrite(STDERR, "MySQL table $t is not empty, aborting.\n"); exit(1); }
         }
         $dst->beginTransaction();
-        foreach (['users', 'fields', 'items', 'media', 'messages', 'api_tokens'] as $t) {
+        foreach (['users', 'fields', 'items', 'media', 'messages', 'api_tokens', 'oauth_clients', 'oauth_tokens'] as $t) {
             $rows = $src->query("SELECT * FROM $t")->fetchAll();
             foreach ($rows as $r) {
                 $cols = array_keys($r);

@@ -335,27 +335,48 @@ function message_delete(int $id): void
 const MEDIA_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
 const MEDIA_MAX_BYTES = 8 * 1024 * 1024;
 
-/** Store an uploaded image ($_FILES entry). Checks real content type and decodes the image. */
+/** Store an uploaded image ($_FILES entry). */
 function media_upload(array $file): array
 {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
         throw new ValidationError(['Tải tệp lên không thành công.']);
     }
-    if ($file['size'] > MEDIA_MAX_BYTES) throw new ValidationError(['Ảnh tối đa 8 MB.']);
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    return media_store((string)$file['tmp_name'], (string)$file['name'], true);
+}
+
+/** Store image bytes (from the MCP server: base64 or a downloaded URL). */
+function media_store_bytes(string $bytes, string $name): array
+{
+    if (strlen($bytes) > MEDIA_MAX_BYTES) throw new ValidationError(['Ảnh tối đa 8 MB.']);
+    $tmp = tempnam(sys_get_temp_dir(), 'cmsimg');
+    file_put_contents($tmp, $bytes);
+    try {
+        return media_store($tmp, $name, false);
+    } finally {
+        if (is_file($tmp)) unlink($tmp);
+    }
+}
+
+/** Validate the real content type, decode the image and move it into the uploads folder. */
+function media_store(string $tmp, string $name, bool $uploaded): array
+{
+    $size = (int)filesize($tmp);
+    if ($size > MEDIA_MAX_BYTES) throw new ValidationError(['Ảnh tối đa 8 MB.']);
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp);
     if (!isset(MEDIA_TYPES[$mime])) throw new ValidationError(['Chỉ nhận ảnh JPG, PNG, WebP hoặc GIF.']);
-    $info = @getimagesize($file['tmp_name']);
+    $info = @getimagesize($tmp);
     if (!$info) throw new ValidationError(['Tệp không phải ảnh hợp lệ.']);
     $dirRel = trim(cms_config()['UPLOAD_DIR'], '/') . '/' . gmdate('Y/m');
     $dir = CMS_ROOT . '/' . $dirRel;
     if (!is_dir($dir) && !mkdir($dir, 0755, true)) throw new RuntimeException('Cannot create upload dir');
-    $base = preg_replace('~[^a-z0-9]+~', '-', strtolower(pathinfo((string)$file['name'], PATHINFO_FILENAME)));
-    $base = trim(substr($base, 0, 40), '-') ?: 'image';
+    $base = preg_replace('~[^a-z0-9]+~', '-', strtolower(pathinfo($name, PATHINFO_FILENAME)));
+    $base = trim(substr((string)$base, 0, 40), '-') ?: 'image';
     $rel = $dirRel . '/' . $base . '-' . bin2hex(random_bytes(4)) . '.' . MEDIA_TYPES[$mime];
-    if (!move_uploaded_file($file['tmp_name'], CMS_ROOT . '/' . $rel)) throw new RuntimeException('Cannot store upload');
+    $ok = $uploaded ? move_uploaded_file($tmp, CMS_ROOT . '/' . $rel) : copy($tmp, CMS_ROOT . '/' . $rel);
+    if (!$ok) throw new RuntimeException('Cannot store upload');
     chmod(CMS_ROOT . '/' . $rel, 0644);
     db()->prepare('INSERT INTO media (path, original_name, mime, size, width, height, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        ->execute([$rel, mb_substr((string)$file['name'], 0, 255), $mime, (int)$file['size'], $info[0], $info[1], now()]);
+        ->execute([$rel, mb_substr($name, 0, 255), $mime, $size, $info[0], $info[1], now()]);
     return ['id' => (int)db()->lastInsertId(), 'path' => $rel, 'width' => $info[0], 'height' => $info[1], 'mime' => $mime];
 }
 

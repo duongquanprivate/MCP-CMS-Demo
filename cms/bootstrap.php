@@ -37,6 +37,7 @@ function cms_config(): array
         'DB_PATH' => $home . '/cms-data/cms.sqlite',
         'UPLOAD_DIR' => 'assets/uploads',
         'APP_DEBUG' => '0',
+        'SITE_URL' => '',   // e.g. https://mcpcms.markdao.site (OAuth issuer); defaults to the request host
     ];
     $candidates = array_filter([getenv('CMS_ENV') ?: null, $home . '/cms.env']);
     foreach ($candidates as $file) {
@@ -110,6 +111,18 @@ function migrate(PDO $pdo): void
                     prefix VARCHAR(16) NOT NULL, scope VARCHAR(16) NOT NULL DEFAULT 'read',
                     created_at VARCHAR(19) NOT NULL, last_used_at VARCHAR(19) NULL, revoked_at VARCHAR(19) NULL",
         'login_attempts' => "id $id, ip VARCHAR(45) NOT NULL, email VARCHAR(191) NULL, created_at VARCHAR(19) NOT NULL",
+        // OAuth 2.1 for the MCP server. Secrets and tokens are stored as SHA-256 hashes only.
+        'oauth_clients' => "id $id, client_key CHAR(64) NOT NULL UNIQUE, client_id TEXT NOT NULL, secret_hash CHAR(64) NULL,
+                    client_name VARCHAR(200) NOT NULL, client_uri TEXT NULL, logo_uri TEXT NULL, redirect_uris TEXT NOT NULL,
+                    auth_method VARCHAR(32) NOT NULL DEFAULT 'none', kind VARCHAR(8) NOT NULL, ip VARCHAR(45) NULL,
+                    created_at VARCHAR(19) NOT NULL, fetched_at VARCHAR(19) NULL",
+        'oauth_codes' => "id $id, code_hash CHAR(64) NOT NULL UNIQUE, client_key CHAR(64) NOT NULL, user_id INT NOT NULL,
+                    redirect_uri TEXT NOT NULL, code_challenge VARCHAR(128) NOT NULL, scope VARCHAR(100) NOT NULL,
+                    resource VARCHAR(255) NOT NULL, expires_at VARCHAR(19) NOT NULL, used_at VARCHAR(19) NULL, created_at VARCHAR(19) NOT NULL",
+        'oauth_tokens' => "id $id, family CHAR(32) NOT NULL, access_hash CHAR(64) NOT NULL UNIQUE, refresh_hash CHAR(64) NULL UNIQUE,
+                    client_key CHAR(64) NOT NULL, user_id INT NOT NULL, scope VARCHAR(100) NOT NULL, resource VARCHAR(255) NOT NULL,
+                    code_hash CHAR(64) NULL, access_expires_at VARCHAR(19) NOT NULL, refresh_expires_at VARCHAR(19) NOT NULL,
+                    created_at VARCHAR(19) NOT NULL, last_used_at VARCHAR(19) NULL, revoked_at VARCHAR(19) NULL",
     ];
     foreach ($tables as $name => $cols) {
         $pdo->exec("CREATE TABLE IF NOT EXISTS $name ($cols)$tail");
@@ -118,6 +131,8 @@ function migrate(PDO $pdo): void
         'items' => ['idx_items_coll' => '(collection, sort)'],
         'messages' => ['idx_messages_created' => '(created_at)'],
         'login_attempts' => ['idx_login_ip' => '(ip, created_at)'],
+        'oauth_tokens' => ['idx_oauth_family' => '(family)', 'idx_oauth_user' => '(user_id)'],
+        'oauth_clients' => ['idx_oauth_clients_ip' => '(ip, created_at)'],
     ];
     foreach ($indexes as $table => $list) {
         foreach ($list as $iname => $cols) {

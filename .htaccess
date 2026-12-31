@@ -16,6 +16,13 @@ RewriteRule ^admin/views(/|$) - [F,L]
 # API
 RewriteRule ^api/(.*)$ api/index.php?r=$1 [L,QSA]
 
+# MCP server + OAuth 2.1 authorization server
+RewriteRule ^mcp/?$ mcp/index.php [L,QSA]
+RewriteRule ^\.well-known/oauth-protected-resource(/mcp)?/?$ oauth/index.php?r=prm [L,QSA]
+RewriteRule ^\.well-known/oauth-authorization-server/?$ oauth/index.php?r=asm [L,QSA]
+RewriteRule ^oauth/(authorize|token|register|revoke)/?$ oauth/index.php?r=$1 [L,QSA]
+RewriteRule ^oauth/(?!index\.php$) - [F,L]
+
 # Admin: static files are served as is, everything else goes to the controller
 RewriteRule ^admin$ /admin/ [R=301,L]
 RewriteCond %{REQUEST_FILENAME} !-f

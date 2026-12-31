@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/cms/bootstrap.php';
 require dirname(__DIR__) . '/cms/auth.php';
+require dirname(__DIR__) . '/cms/oauth.php';
 require __DIR__ . '/views/_helpers.php';
 
 header('Content-Type: text/html; charset=utf-8');
@@ -261,6 +262,10 @@ try {
                     require_admin();
                     token_revoke((int)($_POST['id'] ?? 0));
                     flash('Đã thu hồi token.');
+                } elseif ($act === 'oauth_revoke') {
+                    require_admin();
+                    oauth_revoke_family((string)($_POST['family'] ?? ''));
+                    flash('Đã ngắt kết nối ứng dụng.');
                 } elseif ($act === 'user') {
                     require_admin();
                     user_create((string)($_POST['email'] ?? ''), (string)($_POST['name'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_POST['role'] ?? 'editor'));
@@ -276,6 +281,7 @@ try {
         $tab = $newToken ? 'api' : (string)($_GET['tab'] ?? 'profile');
         view('settings', ['tab' => in_array($tab, ['profile', 'api', 'users'], true) ? $tab : 'profile', 'newToken' => $newToken,
             'tokens' => $me['role'] === 'admin' ? tokens_list() : [],
+            'grants' => $me['role'] === 'admin' ? oauth_grants() : [],
             'users' => $me['role'] === 'admin' ? db()->query('SELECT id, email, name, role, created_at, last_login_at FROM users ORDER BY id')->fetchAll() : []]);
     }
 

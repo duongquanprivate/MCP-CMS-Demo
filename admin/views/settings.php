@@ -27,9 +27,42 @@ $base = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off' ? 'http
         <button class="btn btn-primary">Đổi mật khẩu</button>
       </form>
     </section>
-  <?php elseif ($tab === 'api'): ?>
+  <?php elseif ($tab === 'api'): $mcpUrl = mcp_resource(); ?>
     <section class="set-row">
-      <div><h2>API token</h2><p class="muted">Dùng cho MCP server hoặc công cụ khác đọc và sửa nội dung qua JSON API. Token chỉ hiện một lần khi tạo.</p>
+      <div><h2>Kết nối MCP</h2><p class="muted">Cho trợ lý AI (Claude, ChatGPT, Cursor, VS Code, Kiro…) đọc và sửa toàn bộ nội dung website bằng câu lệnh. Đăng nhập bằng OAuth, không cần chép token.</p></div>
+      <div>
+        <div class="card">
+          <label class="fld sm"><span>Địa chỉ MCP server</span></label>
+          <div class="mcp-url"><input class="mono copy" value="<?= e($mcpUrl) ?>" readonly data-copy aria-label="Địa chỉ MCP server"></div>
+          <ol class="mcp-steps small">
+            <li><b>Claude</b> (claude.ai / Desktop): Settings → Connectors → Add custom connector → dán địa chỉ trên.</li>
+            <li><b>ChatGPT</b>: Settings → Apps &amp; Connectors → Create (Developer mode) → dán địa chỉ, Authentication: OAuth.</li>
+            <li><b>Cursor / VS Code / Kiro</b>: thêm vào cấu hình MCP <code>{"mcpServers":{"mercury-cms":{"url":"<?= e($mcpUrl) ?>"}}}</code> (VS Code dùng khoá <code>servers</code> và <code>"type":"http"</code>).</li>
+            <li>Ứng dụng mở trang đăng nhập của CMS. Đăng nhập, chọn quyền, bấm <b>Cho phép</b>. Xong.</li>
+          </ol>
+          <p class="muted small" style="margin-top:10px">Ví dụ câu lệnh: “Đổi số hotline trên toàn site thành 0909 123 456”, “Thêm tin tuyển dụng Thuyền trưởng ở Hải Phòng, dịch sang tiếng Anh”, “Ẩn tàu M. ISAAC”.</p>
+        </div>
+        <div class="card flush">
+          <table class="table">
+            <thead><tr><th>Ứng dụng đã kết nối</th><th>Tài khoản</th><th>Quyền</th><th>Dùng lần cuối</th><th class="r"><span class="sr">Thao tác</span></th></tr></thead>
+            <tbody>
+            <?php if (!$grants): ?><tr><td colspan="5" class="muted">Chưa có ứng dụng nào kết nối qua OAuth.</td></tr><?php endif ?>
+            <?php foreach ($grants as $g): ?>
+              <tr>
+                <td><b><?= e($g['client_name']) ?></b><small class="muted block">kết nối <?= e(local_time($g['created_at'], 'd/m/Y')) ?><?= $g['kind'] === 'cimd' ? ' · ' . e(parse_url($g['client_id'], PHP_URL_HOST) ?: '') : '' ?></small></td>
+                <td class="muted"><?= e($g['email']) ?></td>
+                <td><span class="tag"><?= str_contains($g['scope'], 'cms:write') ? 'Đọc + sửa' : 'Chỉ đọc' ?></span></td>
+                <td class="muted"><?= e(time_ago($g['last_used_at'] ?? $g['created_at'])) ?></td>
+                <td class="r"><form method="post"><?= $csrf ?><input type="hidden" name="action" value="oauth_revoke"><input type="hidden" name="tab" value="api"><input type="hidden" name="family" value="<?= e($g['family']) ?>"><button class="btn btn-sm" data-confirm="Ngắt kết nối “<?= e($g['client_name']) ?>”? Ứng dụng sẽ phải đăng nhập lại.">Ngắt kết nối</button></form></td>
+              </tr>
+            <?php endforeach ?>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="set-row">
+      <div><h2>API token</h2><p class="muted">Cho script hoặc công cụ không hỗ trợ OAuth: dùng với JSON API, hoặc gửi kèm header Authorization khi kết nối MCP. Token chỉ hiện một lần khi tạo.</p>
         <p class="small"><code><?= e($base) ?>/api/v1</code></p></div>
       <div>
         <?php if ($newToken): ?>
