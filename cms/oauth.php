@@ -32,11 +32,7 @@ final class OAuthError extends RuntimeException
 
 function oauth_issuer(): string
 {
-    $site = rtrim(cms_config()['SITE_URL'] ?? '', '/');
-    if ($site !== '') return $site;
-    $host = strtolower(preg_replace('~[^a-z0-9.\-:]~i', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')));
-    $https = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    return ($https ? 'https' : 'http') . '://' . $host;
+    return site_url();
 }
 
 function mcp_resource(): string

@@ -7,13 +7,17 @@ declare(strict_types=1);
  * except for the values the CMS replaces.
  */
 
+/** Background image in an inline style: --bg-img (built-in pages), background-image or background (custom pages). Groups: 1 = everything before url(, 2/3/4 = the URL. */
+const TPL_BG = '~((?:--bg-img|background(?:-image)?)\s*:[^;"]*?)url\(\s*(?:"([^"]*)"|\'([^\']*)\'|([^)"\']*))\s*\)~i';
 const TPL_VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
 
 function tpl_read(string $file): string
 {
     $path = CMS_ROOT . '/' . $file;
-    if (!preg_match('~^(en/)?[a-z0-9-]+\.html$~', $file) || !is_file($path)) {
-        throw new RuntimeException("Unknown template $file");
+    if (!preg_match('~^(en/)?[a-z0-9-]+\.html$~', $file)) throw new RuntimeException("Unknown template $file");
+    if (!is_file($path)) {
+        // Pages added through the CMS live in the database.
+        return custom_template($file) ?? throw new RuntimeException("Unknown template $file");
     }
     return (string)file_get_contents($path);
 }
@@ -124,8 +128,8 @@ function tpl_fields(string $html): array
             $f['value'] = tpl_norm_src((string)tpl_attr($attrs, 'src'));
             $f['alt'] = (string)tpl_attr($attrs, 'alt');
         } elseif ($type === 'background') {
-            preg_match('~--bg-img:url\(([^)]*)\)~', (string)tpl_attr($attrs, 'style'), $u);
-            $f['value'] = tpl_norm_src($u[1] ?? '');
+            preg_match(TPL_BG, (string)tpl_attr($attrs, 'style'), $u);
+            $f['value'] = tpl_norm_src($u[2] ?? '' ?: ($u[3] ?? '' ?: ($u[4] ?? '')));
         } else {
             $openEnd = $pos + strlen($m[0][0]);
             $close = strpos($html, "</$tag>", $openEnd);
@@ -134,6 +138,19 @@ function tpl_fields(string $html): array
         }
         $fields[$key] = $f;
     }
+    // SEO / social sharing (from <head>; Open Graph defaults to the meta values and the first page image)
+    $seo = ['type' => 'seo', 'tag' => 'meta', 'global' => false, 'section' => 'seo'];
+    preg_match('~<title>(.*?)</title>~s', $html, $t);
+    preg_match('~<meta name="description" content="([^"]*)"~', $html, $d);
+    $firstImg = '';
+    foreach ($fields as $f) {
+        if (!$f['global'] && in_array($f['type'], ['image', 'background'], true) && $f['value'] !== '') { $firstImg = $f['value']; break; }
+    }
+    $fields['seo:title'] = $seo + ['value' => tpl_text($t[1] ?? '')];
+    $fields['seo:description'] = $seo + ['value' => html_entity_decode($d[1] ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')];
+    $fields['seo:og_title'] = $seo + ['value' => ''];
+    $fields['seo:og_description'] = $seo + ['value' => ''];
+    $fields['seo:og_image'] = ['type' => 'seo_image'] + $seo + ['value' => $firstImg];
     return $fields;
 }
 
@@ -194,7 +211,7 @@ function tpl_item_values(string $item, string $collection): array
 }
 
 /** Render one collection item from the template child. */
-function tpl_render_item(string $tpl, string $collection, array $item, string $lang, int $index, string $prefix, bool $openFirst): string
+function tpl_render_item(string $tpl, string $collection, array $item, string $lang, int $index, string $prefix, bool $openFirst, bool $edit = false): string
 {
     $def = cms_collections()[$collection];
     $val = function (string $name) use ($item, $def, $lang): string {
@@ -205,8 +222,9 @@ function tpl_render_item(string $tpl, string $collection, array $item, string $l
         return is_array($v) ? '' : (string)$v;
     };
     // Root element attributes
-    $tpl = preg_replace_callback('~^<([a-z0-9]+)\b([^>]*)>~', function ($m) use ($def, $val, $openFirst, $index) {
+    $tpl = preg_replace_callback('~^<([a-z0-9]+)\b([^>]*)>~', function ($m) use ($def, $val, $openFirst, $index, $edit, $collection, $item) {
         $attrs = $m[2];
+        if ($edit) $attrs .= ' data-cms-item="' . $collection . ':' . (int)($item['id'] ?? 0) . '"';
         foreach ($def['root_attrs'] ?? [] as $attr => $field) $attrs = tpl_set_attr($attrs, $attr, $val($field));
         if ($openFirst) {
             $cls = trim(preg_replace('~\bopen\b~', '', (string)tpl_attr($attrs, 'class')));
@@ -222,6 +240,15 @@ function tpl_render_item(string $tpl, string $collection, array $item, string $l
     foreach (array_reverse($ms) as $m) {
         [$tag, $name, $attrs, $pos] = [$m[1][0], $m[2][0], $m[3][0], $m[0][1]];
         $openEnd = $pos + strlen($m[0][0]);
+        if ($name === '#link') {
+            $base = cms_collections()[$collection]['urls'][$lang] ?? null;
+            $slug = (string)($item['data']['slug'] ?? '');
+            if ($base && $slug !== '') {
+                $a = tpl_set_attr($attrs, 'href', $base . $slug);
+                $tpl = substr($tpl, 0, $pos) . "<$tag data-f=\"$name\"$a>" . substr($tpl, $openEnd);
+            }
+            continue;
+        }
         if ($name === '#index') {
             [$cs] = tpl_find_close($tpl, $tag, $openEnd);
             $tpl = substr($tpl, 0, $openEnd) . sprintf('%02d', $index + 1) . substr($tpl, $cs);
@@ -262,7 +289,7 @@ function tpl_render_item(string $tpl, string $collection, array $item, string $l
  * $values: [key => value] merged for this page+lang (global keys included), "key@href" / "key@alt" for extras.
  * $items: [collection => list of published items].
  */
-function tpl_render(string $html, string $file, string $lang, array $values, array $items): string
+function tpl_render(string $html, string $file, string $lang, array $values, array $items, bool $edit = false): string
 {
     $prefix = str_repeat('../', substr_count($file, '/'));
 
@@ -281,7 +308,7 @@ function tpl_render(string $html, string $file, string $lang, array $values, arr
         $i = 0;
         foreach ($items[$L['collection']] as $item) {
             if ($L['filter'] && (string)($item['data'][$L['filter'][0]] ?? '') !== $L['filter'][1]) continue;
-            $out[] = tpl_render_item($tpl, $L['collection'], $item, $lang, $i++, $prefix, $L['open_first']);
+            $out[] = tpl_render_item($tpl, $L['collection'], $item, $lang, $i++, $prefix, $L['open_first'], $edit);
         }
         $html = substr($html, 0, $L['inner_start']) . $lead . implode($sep, $out) . $trail . substr($html, $L['inner_end']);
     }
@@ -307,7 +334,7 @@ function tpl_render(string $html, string $file, string $lang, array $values, arr
         [$all, $tag, $key, $attrs] = $m;
         if (isset($values[$key]) && $values[$key] !== '' && safe_image($values[$key])) {
             $src = tpl_src($values[$key], $prefix);
-            $attrs = preg_replace_callback('~--bg-img:url\([^)]*\)~', fn() => '--bg-img:url(' . e($src) . ')', $attrs);
+            $attrs = preg_replace_callback(TPL_BG, fn($b) => $b[1] . 'url(' . e($src) . ')', $attrs, 1);
         }
         return "<$tag data-cms=\"$key\"$attrs>";
     }, $html);

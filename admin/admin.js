@@ -83,22 +83,24 @@ function renderPicker() {
     const s = document.createElement('span'); s.textContent = m.path.split('/').pop();
     b.title = m.path; b.append(img, s);
     b.addEventListener('click', () => {
-      pickTarget.value = m.path;
-      pickTarget.dispatchEvent(new Event('change', { bubbles: true }));
+      if (typeof pickTarget === 'function') pickTarget(m.path);
+      else { pickTarget.value = m.path; pickTarget.dispatchEvent(new Event('change', { bubbles: true })); }
       picker.close();
     });
     grid.append(b);
   });
 }
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-pick]');
-  if (!b) return;
-  pickTarget = b.closest('[data-imgfield]').querySelector('input');
+async function openPicker(target) {
+  pickTarget = target;
   $('#pickerMsg').textContent = 'Đang tải…';
   picker.showModal();
   await loadMedia();
   $('#pickerMsg').textContent = '';
   renderPicker();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]');
+  if (b) openPicker(b.closest('[data-imgfield]').querySelector('input'));
 });
 $('#pickerQ')?.addEventListener('input', renderPicker);
 
@@ -170,3 +172,122 @@ if (table) {
     if (!r.ok) alert('Không lưu được thứ tự, hãy tải lại trang.');
   });
 }
+
+// Character counters (SEO fields) + live Google preview
+$$('[data-count]').forEach(el => {
+  const max = +el.dataset.count, out = document.createElement('small');
+  out.className = 'counter';
+  el.after(out);
+  const upd = () => {
+    const n = el.value.length;
+    out.textContent = n + ' / ' + max;
+    out.classList.toggle('over', n > max);
+    const pv = el.dataset.previewSrc && document.querySelector(`[data-preview="${el.dataset.previewSrc}"]`);
+    if (pv) pv.textContent = el.value;
+  };
+  el.addEventListener('input', upd);
+  upd();
+});
+
+// Rich text editor (contenteditable + toolbar). The textarea stays the form field; the server sanitizes the HTML.
+const RTE_BUTTONS = [
+  ['block', null], ['|'],
+  ['bold', 'B', 'Đậm (Ctrl+B)'], ['italic', 'I', 'Nghiêng (Ctrl+I)'], ['underline', 'U', 'Gạch chân (Ctrl+U)'], ['|'],
+  ['link', '🔗', 'Chèn liên kết'], ['insertUnorderedList', '•', 'Danh sách'], ['insertOrderedList', '1.', 'Danh sách đánh số'],
+  ['quote', '❝', 'Trích dẫn'], ['image', '🖼', 'Chèn ảnh từ thư viện'], ['hr', '—', 'Đường kẻ'], ['|'],
+  ['removeFormat', '⨯', 'Xoá định dạng'], ['source', '</>', 'Xem / sửa mã HTML'],
+];
+$$('textarea[data-richtext]').forEach(ta => {
+  const wrap = document.createElement('div');
+  wrap.className = 'rte';
+  const bar = document.createElement('div');
+  bar.className = 'rte-bar';
+  bar.setAttribute('role', 'toolbar');
+  const ed = document.createElement('div');
+  ed.className = 'rte-body prose-admin';
+  ed.contentEditable = 'true';
+  ed.setAttribute('role', 'textbox');
+  ed.setAttribute('aria-multiline', 'true');
+  if (ta.getAttribute('aria-labelledby')) ed.setAttribute('aria-labelledby', ta.getAttribute('aria-labelledby'));
+  ed.lang = ta.lang;
+  ed.innerHTML = ta.value;
+  let sourceMode = false;
+  const sync = () => { if (!sourceMode) { ta.value = ed.innerHTML; ta.dispatchEvent(new Event('input', { bubbles: true })); } };
+  const exec = (cmd, val = null) => { ed.focus(); document.execCommand(cmd, false, val); sync(); refresh(); };
+  let saved = null;
+  const saveSel = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
+  const restoreSel = () => { if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'Kiểu đoạn');
+  [['p', 'Đoạn văn'], ['h2', 'Tiêu đề 2'], ['h3', 'Tiêu đề 3'], ['h4', 'Tiêu đề 4']].forEach(([v, l]) => select.add(new Option(l, v)));
+  select.addEventListener('change', () => exec('formatBlock', '<' + select.value + '>'));
+  const btns = {};
+  RTE_BUTTONS.forEach(([cmd, label, title]) => {
+    if (cmd === '|') { const s = document.createElement('span'); s.className = 'rte-sep'; bar.append(s); return; }
+    if (cmd === 'block') { bar.append(select); return; }
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.title = title; b.setAttribute('aria-label', title); b.dataset.cmd = cmd;
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => {
+      if (cmd === 'source') {
+        sourceMode = !sourceMode;
+        if (sourceMode) { ta.value = ed.innerHTML; } else { ed.innerHTML = ta.value; sync(); }
+        wrap.classList.toggle('source', sourceMode);
+        b.setAttribute('aria-pressed', String(sourceMode));
+        if (sourceMode) { grow(ta); ta.focus(); }
+        return;
+      }
+      if (sourceMode) return;
+      if (cmd === 'link') {
+        saveSel();
+        const url = prompt('Địa chỉ liên kết (https://…, /trang.html, mailto:…). Để trống để bỏ liên kết:', 'https://');
+        restoreSel();
+        if (url === null) return;
+        if (!url.trim() || url.trim() === 'https://') exec('unlink'); else exec('createLink', url.trim());
+        return;
+      }
+      if (cmd === 'quote') { exec('formatBlock', document.queryCommandValue('formatBlock') === 'blockquote' ? '<p>' : '<blockquote>'); return; }
+      if (cmd === 'hr') { exec('insertHorizontalRule'); return; }
+      if (cmd === 'image') {
+        saveSel();
+        openPicker(path => {
+          const alt = prompt('Mô tả ảnh (alt):', '') || '';
+          ed.focus(); restoreSel();
+          const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+          document.execCommand('insertHTML', false, `<img src="/${esc(path)}" alt="${esc(alt)}">`);
+          sync();
+        });
+        return;
+      }
+      exec(cmd);
+    });
+    btns[cmd] = b;
+    bar.append(b);
+  });
+  const refresh = () => {
+    if (sourceMode) return;
+    ['bold', 'italic', 'underline', 'insertUnorderedList', 'insertOrderedList'].forEach(c => btns[c]?.setAttribute('aria-pressed', String(document.queryCommandState(c))));
+    const blk = (document.queryCommandValue('formatBlock') || 'p').toLowerCase();
+    select.value = ['h2', 'h3', 'h4'].includes(blk) ? blk : 'p';
+    btns.quote?.setAttribute('aria-pressed', String(blk === 'blockquote'));
+  };
+  ed.addEventListener('input', sync);
+  ed.addEventListener('keyup', refresh);
+  ed.addEventListener('mouseup', refresh);
+  document.addEventListener('selectionchange', () => { if (document.activeElement === ed) refresh(); });
+  // Paste as clean text paragraphs unless it's simple HTML; the server cleans anything left.
+  ed.addEventListener('paste', e => {
+    const html = e.clipboardData.getData('text/html');
+    if (html && !/class="?Mso|<o:p|urn:schemas-microsoft/i.test(html)) return;
+    e.preventDefault();
+    const text = e.clipboardData.getData('text/plain');
+    const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    document.execCommand('insertHTML', false, text.split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join(''));
+  });
+  document.execCommand('defaultParagraphSeparator', false, 'p');
+  ta.classList.add('rte-source');
+  ta.removeAttribute('data-autosize');
+  ta.addEventListener('input', () => { if (sourceMode) grow(ta); });
+  ta.before(wrap);
+  wrap.append(bar, ed, ta);
+});

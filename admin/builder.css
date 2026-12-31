@@ -1,0 +1,25 @@
+/* Visual builder shell: top bar + stage holding the page iframe. */
+body.builder { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: #e9ecf1; }
+.bb { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; }
+.bb-back { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; color: var(--muted); font-weight: 500; padding: 4px 8px 4px 2px; border-radius: var(--r-sm); }
+.bb-back:hover { color: var(--text); background: #f1f3f6; }
+.bb select { height: 32px; padding: 0 28px 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); font: 500 13.5px var(--font); color: var(--text); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-sm); overflow: hidden; }
+.seg button { display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 10px; border: 0; background: var(--panel); font: 600 12px var(--font); color: var(--muted); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button:hover { background: #f8fafc; }
+.seg button[aria-pressed=true] { background: var(--primary); color: #fff; }
+.bb-hint { margin-left: auto; color: var(--faint); font-size: 12.5px; }
+.bb-status { font-size: 12.5px; font-weight: 500; color: var(--muted); min-width: 120px; text-align: right; }
+.bb-status.ok { color: var(--ok); } .bb-status.err { color: var(--err); } .bb-status.dirty { color: var(--warn); }
+.bb button:disabled { opacity: .45; cursor: default; }
+.bb-stage { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 0; }
+.bb-stage iframe { width: 100%; height: 100%; border: 0; background: #fff; transition: width .2s; }
+.bb-stage.narrow { padding: 16px 0; }
+.bb-stage.narrow iframe { border-radius: 10px; box-shadow: 0 6px 30px rgba(15,23,42,.18); }
+@media (max-width: 900px) { .bb-hint { display: none; } .bb { gap: 6px; padding: 0 8px; } .bb-status { min-width: 0; } }
+.bb-back, .bb-hint, .bb-status, .bb .btn { white-space: nowrap; flex: none; }
+.bb select { width: auto; flex: none; min-width: 150px; }
+.seg { flex: none; }
+.bb-hint { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+@media (max-width: 1250px) { .bb-hint { display: none; } .bb-status { margin-left: auto; } }

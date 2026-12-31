@@ -11,8 +11,11 @@ define('CMS_ROOT', dirname(__DIR__));          // public_html (site root)
 define('CMS_DIR', __DIR__);
 
 require CMS_DIR . '/schema.php';
+require CMS_DIR . '/richtext.php';
 require CMS_DIR . '/template.php';
 require CMS_DIR . '/content.php';
+require CMS_DIR . '/seo.php';
+require CMS_DIR . '/pages.php';
 
 function cms_home_dir(): string
 {
@@ -52,6 +55,16 @@ function cms_config(): array
         }
     }
     return $cfg;
+}
+
+/** Public base URL without trailing slash (SITE_URL in cms.env, else the request host). */
+function site_url(): string
+{
+    $site = rtrim((string)(cms_config()['SITE_URL'] ?? ''), '/');
+    if ($site !== '') return $site;
+    $host = strtolower((string)preg_replace('~[^a-z0-9.\-:]~i', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost')));
+    $https = (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    return ($https ? 'https' : 'http') . '://' . $host;
 }
 
 function db_driver(): string
@@ -110,6 +123,9 @@ function migrate(PDO $pdo): void
         'api_tokens' => "id $id, user_id INT NOT NULL, name VARCHAR(120) NOT NULL, token_hash CHAR(64) NOT NULL UNIQUE,
                     prefix VARCHAR(16) NOT NULL, scope VARCHAR(16) NOT NULL DEFAULT 'read',
                     created_at VARCHAR(19) NOT NULL, last_used_at VARCHAR(19) NULL, revoked_at VARCHAR(19) NULL",
+        'site_pages' => "id $id, slug VARCHAR(64) NOT NULL UNIQUE, label VARCHAR(120) NOT NULL, layout VARCHAR(12) NOT NULL DEFAULT 'site',
+                    title VARCHAR(255) NOT NULL DEFAULT '', description VARCHAR(500) NOT NULL DEFAULT '', head $long NOT NULL, body $long NOT NULL,
+                    status VARCHAR(16) NOT NULL DEFAULT 'draft', created_at VARCHAR(19) NOT NULL, updated_at VARCHAR(19) NOT NULL, updated_by VARCHAR(120) NULL",
         'login_attempts' => "id $id, ip VARCHAR(45) NOT NULL, email VARCHAR(191) NULL, created_at VARCHAR(19) NOT NULL",
         // OAuth 2.1 for the MCP server. Secrets and tokens are stored as SHA-256 hashes only.
         'oauth_clients' => "id $id, client_key CHAR(64) NOT NULL UNIQUE, client_id TEXT NOT NULL, secret_hash CHAR(64) NULL,

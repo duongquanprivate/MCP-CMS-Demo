@@ -8,7 +8,12 @@ declare(strict_types=1);
 
 const CMS_LANGS = ['vi' => 'Tiếng Việt', 'en' => 'English'];
 
+/** All pages: the built-in ones (HTML files) plus the pages added through the CMS (see pages.php). */
 function cms_pages(): array
+{
+    return cms_builtin_pages() + custom_pages();
+}
+function cms_builtin_pages(): array
 {
     return [
         'home'     => ['label' => 'Trang chủ',    'vi' => 'index.html',        'en' => 'en/index.html'],
@@ -34,7 +39,8 @@ function cms_page_for_file(string $file): ?array
 }
 
 /*
- * Field types: text, textarea, image, select, specs (rows "Label | Value").
+ * Field types: text, textarea, richtext (sanitized HTML), image, select, specs (rows "Label | Value"),
+ * slug (URL part, made from 'from' when empty, unique), date (YYYY-MM-DD).
  * i18n => true means one value per language.
  * For images, 'alt' names the field used as alt text.
  */
@@ -42,12 +48,19 @@ function cms_collections(): array
 {
     return [
         'news' => [
-            'label' => 'Tin tức', 'singular' => 'bài viết', 'page' => 'news', 'title' => 'body',
+            'label' => 'Tin tức', 'singular' => 'bài viết', 'page' => 'news', 'title' => 'title',
+            'urls' => ['vi' => '/tin-tuc/', 'en' => '/en/news/'],
             'fields' => [
-                'body'      => ['label' => 'Nội dung', 'type' => 'textarea', 'i18n' => true, 'required' => true],
-                'source'    => ['label' => 'Tên trang / nguồn', 'type' => 'text', 'i18n' => true],
-                'image'     => ['label' => 'Ảnh bìa', 'type' => 'image', 'alt' => 'image_alt'],
-                'image_alt' => ['label' => 'Mô tả ảnh (alt)', 'type' => 'text', 'i18n' => true],
+                'title'           => ['label' => 'Tiêu đề', 'type' => 'text', 'i18n' => true, 'required' => true],
+                'body'            => ['label' => 'Tóm tắt (hiện trên thẻ tin)', 'type' => 'textarea', 'i18n' => true],
+                'content'         => ['label' => 'Nội dung bài viết', 'type' => 'richtext', 'i18n' => true],
+                'source'          => ['label' => 'Tên trang / nguồn', 'type' => 'text', 'i18n' => true],
+                'image'           => ['label' => 'Ảnh bìa', 'type' => 'image', 'alt' => 'image_alt'],
+                'image_alt'       => ['label' => 'Mô tả ảnh (alt)', 'type' => 'text', 'i18n' => true],
+                'slug'            => ['label' => 'Đường dẫn (slug)', 'type' => 'slug', 'from' => 'title'],
+                'date'            => ['label' => 'Ngày đăng', 'type' => 'date'],
+                'seo_title'       => ['label' => 'Tiêu đề SEO', 'type' => 'text', 'i18n' => true, 'group' => 'seo'],
+                'seo_description' => ['label' => 'Mô tả SEO', 'type' => 'textarea', 'i18n' => true, 'group' => 'seo'],
             ],
         ],
         'jobs' => [

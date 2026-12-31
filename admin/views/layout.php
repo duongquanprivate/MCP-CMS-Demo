@@ -28,7 +28,9 @@ $flash = flash();
     <nav class="side-nav" aria-label="Quản trị">
       <a href="<?= url() ?>"<?= $active('') ?>><?= icon('home') ?>Tổng quan</a>
       <p class="side-h">Website</p>
+      <a href="<?= url('builder/home') ?>"<?= $active('builder') ?>><?= icon('cursor') ?>Chỉnh trực quan</a>
       <a href="<?= url('pages') ?>"<?= $active('pages') ?>><?= icon('page') ?>Trang</a>
+      <?php if (($user['role'] ?? '') === 'admin'): ?><a href="<?= url('import') ?>"<?= $active('import') ?>><?= icon('plus') ?>Nhập trang mới</a><?php endif ?>
       <a href="<?= url('globals') ?>"<?= $active('globals') ?>><?= icon('layout') ?>Header &amp; Footer</a>
       <p class="side-h">Nội dung</p>
       <?php foreach (cms_collections() as $c => $d): ?>

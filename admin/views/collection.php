@@ -7,7 +7,7 @@ $sub = [];
 $alts = array_filter(array_column($def['fields'], 'alt'));
 foreach ($def['fields'] as $name => $f) {
     if ($f['type'] === 'image' && !$imgField) $imgField = $name;
-    if ($name !== $def['title'] && in_array($f['type'], ['text', 'select'], true) && count($sub) < 2 && empty($f['hide_empty']) && !in_array($name, $alts, true)) $sub[] = $name;
+    if ($name !== $def['title'] && in_array($f['type'], ['text', 'select', 'date'], true) && empty($f['group']) && count($sub) < 2 && empty($f['hide_empty']) && !in_array($name, $alts, true)) $sub[] = $name;
 }
 $canSort = $status === null && $q === '';
 $page = cms_pages()[$def['page']];

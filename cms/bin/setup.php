@@ -8,6 +8,7 @@ declare(strict_types=1);
  *   php cms/bin/setup.php password EMAIL        set a new random password for a user
  *   php cms/bin/setup.php copy-to-mysql         copy all data from SQLite (DB_PATH) into MySQL (DB_NAME...)
  *   php cms/bin/setup.php info                  show which database is in use
+ *   php cms/bin/setup.php backfill-news         give the sample news items a title, slug, date and article body (only empty fields)
  */
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -75,6 +76,29 @@ switch ($cmd) {
         }
         $dst->commit();
         echo "Done. MySQL is now in use (DB_NAME is set).\n";
+        break;
+
+    case 'backfill-news':
+        $demo = require __DIR__ . '/news_demo.php';
+        $placeholder = ['Nội dung bài viết mẫu', 'Sample post content'];
+        $n = 0;
+        foreach (items_list('news') as $i => $it) {
+            $d = $demo[$i % count($demo)];
+            $title = $it['data']['title'] ?? [];
+            if (trim((string)($title['vi'] ?? '')) !== '') continue;
+            $in = ['title' => ['vi' => $d['title_vi'], 'en' => $d['title_en']]];
+            $body = $it['data']['body'] ?? [];
+            foreach (['vi', 'en'] as $l) {
+                $cur = (string)($body[$l] ?? '');
+                if ($cur === '' || str_starts_with($cur, $placeholder[$l === 'vi' ? 0 : 1])) $in['body'][$l] = $d["excerpt_$l"];
+                if (trim((string)($it['data']['content'][$l] ?? '')) === '') $in['content'][$l] = $d["content_$l"];
+                if (($it['data']['source'][$l] ?? '') === 'Tên trang' || ($it['data']['source'][$l] ?? '') === 'Page name' || ($it['data']['source'][$l] ?? '') === '') $in['source'][$l] = 'Mercury Lines';
+            }
+            if (empty($it['data']['date'])) $in['date'] = date('Y-m-d', strtotime('2026-12-15') - $i * 9 * 86400);
+            item_save('news', $in, $it['id']);
+            $n++;
+        }
+        echo "Backfilled $n news items.\n";
         break;
 
     default:

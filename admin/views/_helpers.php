@@ -26,6 +26,7 @@ function icon(string $n): string
         'trash' => '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
         'eye' => '<path d="M2 12s3.500-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
         'key' => '<path d="M15 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM10.500 13.500 3 21M6 18l2 2M8 16l2 2"/>',
+        'cursor' => '<path d="M5 3l14 7-6 2-2 6zM13 12l6 6"/>',
         'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
     ][$n] ?? '';
     return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>';

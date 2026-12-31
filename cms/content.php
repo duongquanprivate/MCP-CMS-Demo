@@ -70,7 +70,8 @@ function fields_save(string $slug, string $lang, array $changes, string $by): in
         }
         if (mb_strlen($v) > 5000) { $errors[] = "$k quá dài."; continue; }
         if ($extra === 'href' && !safe_url($v)) { $errors[] = "Đường dẫn không hợp lệ ở $k."; continue; }
-        $isSrc = $extra === null && in_array($type, ['image', 'background'], true);
+        if ($type === 'seo' && mb_strlen($v) > 300) { $errors[] = "$k quá dài (tối đa 300 ký tự)."; continue; }
+        $isSrc = $extra === null && in_array($type, ['image', 'background', 'seo_image'], true);
         if ($isSrc && !safe_image($v)) { $errors[] = "Ảnh phải nằm trong assets/ hoặc là URL https ($k)."; continue; }
         $page = $base[0] === 'g' ? '_global' : $slug;
         $rows[] = [$page, $isSrc ? '*' : $lang, $k, $v];
@@ -162,14 +163,21 @@ function item_clean(string $c, array $input, array $current = []): array
             if (!is_array($v)) { $errors[] = "{$f['label']}: sai định dạng."; continue; }
             $cur = is_array($data[$name] ?? null) ? $data[$name] : [];
             foreach (array_keys(CMS_LANGS) as $l) {
-                if (array_key_exists($l, $v)) $cur[$l] = trim(str_replace("\r", '', (string)$v[$l]));
-                if (mb_strlen($cur[$l] ?? '') > 10000) $errors[] = "{$f['label']} ($l) quá dài.";
+                if (array_key_exists($l, $v)) {
+                    $txt = trim(str_replace("\r", '', (string)$v[$l]));
+                    $cur[$l] = $f['type'] === 'richtext' ? rich_clean($txt) : $txt;
+                }
+                if (mb_strlen($cur[$l] ?? '') > ($f['type'] === 'richtext' ? 200000 : 10000)) $errors[] = "{$f['label']} ($l) quá dài.";
             }
             $data[$name] = $cur;
         } else {
             $v = trim((string)(is_scalar($v) ? $v : ''));
             if ($f['type'] === 'image' && !safe_image($v)) $errors[] = "{$f['label']}: ảnh phải nằm trong assets/ hoặc là URL https.";
             if ($f['type'] === 'select' && !isset($f['options'][$v])) $errors[] = "{$f['label']}: giá trị không hợp lệ.";
+            if ($f['type'] === 'slug') { $v = slugify($v); }
+            if ($f['type'] === 'date' && $v !== '' && !(preg_match('~^\d{4}-\d{2}-\d{2}$~', $v) && checkdate((int)substr($v, 5, 2), (int)substr($v, 8, 2), (int)substr($v, 0, 4)))) {
+                $errors[] = "{$f['label']}: dùng định dạng YYYY-MM-DD.";
+            }
             $data[$name] = $v;
         }
     }
@@ -183,17 +191,51 @@ function item_clean(string $c, array $input, array $current = []): array
     return $data;
 }
 
+/** Fill slug (unique within the collection) and date defaults. */
+function item_defaults(string $c, array $data, ?int $id): array
+{
+    foreach (collection_def($c)['fields'] as $name => $f) {
+        if ($f['type'] === 'date' && trim((string)($data[$name] ?? '')) === '') {
+            $data[$name] = (new DateTime('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('Y-m-d');
+        }
+        if ($f['type'] !== 'slug') continue;
+        $slug = (string)($data[$name] ?? '');
+        if ($slug === '') {
+            $src = $data[$f['from'] ?? 'title'] ?? '';
+            $slug = slugify(is_array($src) ? (string)($src['vi'] ?? '') : (string)$src) ?: 'bai-viet';
+        }
+        $base = $slug;
+        for ($n = 2; item_slug_taken($c, $name, $slug, $id); $n++) $slug = substr($base, 0, 75) . '-' . $n;
+        $data[$name] = $slug;
+    }
+    return $data;
+}
+
+function item_slug_taken(string $c, string $field, string $slug, ?int $exceptId): bool
+{
+    foreach (items_list($c) as $it) {
+        if ($it['id'] !== $exceptId && ($it['data'][$field] ?? '') === $slug) return true;
+    }
+    return false;
+}
+
+function item_by_slug(string $c, string $slug): ?array
+{
+    foreach (items_list($c) as $it) if (($it['data']['slug'] ?? '') === $slug) return $it;
+    return null;
+}
+
 function item_save(string $c, array $input, ?int $id = null, ?string $status = null, ?int $sort = null): array
 {
     if ($status !== null && !isset(CMS_STATUSES[$status])) throw new ValidationError(['Trạng thái không hợp lệ.']);
     $pdo = db();
     if ($id) {
         $cur = item_get($c, $id) ?? throw new InvalidArgumentException('Not found');
-        $data = item_clean($c, $input, $cur['data']);
+        $data = item_defaults($c, item_clean($c, $input, $cur['data']), $id);
         $pdo->prepare('UPDATE items SET data = ?, status = ?, sort = ?, updated_at = ? WHERE id = ?')
             ->execute([json_encode($data, JSON_UNESCAPED_UNICODE), $status ?? $cur['status'], $sort ?? $cur['sort'], now(), $id]);
     } else {
-        $data = item_clean($c, $input);
+        $data = item_defaults($c, item_clean($c, $input), null);
         if ($sort === null) {
             $st = $pdo->prepare('SELECT COALESCE(MAX(sort), 0) + 10 FROM items WHERE collection = ?');
             $st->execute([$c]);
@@ -265,7 +307,7 @@ function seed_collections(): array
 
 /* ---------- Public rendering ---------- */
 
-function render_page(string $file): ?string
+function render_page(string $file, bool $edit = false): ?string
 {
     $hit = cms_page_for_file($file);
     if (!$hit) return null;
@@ -275,7 +317,21 @@ function render_page(string $file): ?string
     foreach (tpl_lists($html) as $L) {
         $items[$L['collection']] ??= items_list($L['collection'], 'published');
     }
-    return tpl_render($html, $file, $lang, fields_stored($slug, $lang), $items);
+    $values = fields_stored($slug, $lang);
+    return seo_apply(tpl_render($html, $file, $lang, $values, $items, $edit), page_seo($slug, $lang, $values));
+}
+/** The page as the visual builder shows it: rendered with edit markers, plus the builder's script and config. */
+function render_builder_frame(string $file): string
+{
+    [$slug, $lang] = cms_page_for_file($file) ?? throw new InvalidArgumentException('Không tìm thấy trang');
+    $html = (string)render_page($file, true);
+    $cfg = ['slug' => $slug, 'lang' => $lang, 'collections' => array_map(fn($d) => ['label' => $d['label'], 'fields' => array_map(
+        fn($f) => ['type' => $f['type'], 'i18n' => !empty($f['i18n']), 'label' => $f['label']], $d['fields'])], cms_collections())];
+    $json = json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    $html = preg_replace('~<head[^>]*>~i', '$0<base href="/">', $html, 1);
+    $tail = '<link rel="stylesheet" href="/admin/builder-frame.css?v=1"><script type="application/json" id="cms-builder-config">' . $json
+        . '</script><script src="/admin/builder-frame.js?v=1"></script>';
+    return preg_replace('~</body>~i', addcslashes($tail, '\\$') . '$0', $html, 1);
 }
 
 /* ---------- Messages ---------- */
@@ -395,7 +451,7 @@ function media_list(bool $includeAssets = true): array
         $assets = [];
         foreach ($it as $f) {
             $rel = substr($f->getPathname(), strlen(CMS_ROOT) + 1);
-            if (str_starts_with($rel, $uploads . '/') || !preg_match('~\.(jpe?g|png|webp|gif|svg)$~i', $rel)) continue;
+            if ((str_starts_with($rel, $uploads . '/') && !str_starts_with($rel, $uploads . '/pages/')) || !preg_match('~\.(jpe?g|png|webp|gif|svg)$~i', $rel)) continue;
             $assets[] = ['id' => null, 'path' => $rel, 'original_name' => basename($rel), 'size' => $f->getSize(), 'source' => 'site'];
         }
         usort($assets, fn($a, $b) => strcmp($a['path'], $b['path']));

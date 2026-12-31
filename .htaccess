@@ -28,6 +28,12 @@ RewriteRule ^admin$ /admin/ [R=301,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^admin/(.*)$ admin/index.php?r=$1 [L,QSA]
 
+# SEO files and news articles
+RewriteRule ^robots\.txt$ index.php?seo=robots [L,QSA]
+RewriteRule ^sitemap\.xml$ index.php?seo=sitemap [L,QSA]
+RewriteRule ^tin-tuc/([a-z0-9-]+)/?$ index.php?post=$1&lang=vi [L,QSA]
+RewriteRule ^en/news/([a-z0-9-]+)/?$ index.php?post=$1&lang=en [L,QSA]
+
 # Public pages: keep the .html URLs, render them through the CMS
 RewriteRule ^$ index.php?p=index.html [L,QSA]
 RewriteRule ^en/?$ index.php?p=en/index.html [L,QSA]

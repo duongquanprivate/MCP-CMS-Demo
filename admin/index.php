@@ -43,7 +43,7 @@ function view(string $name, array $vars = []): never
     ob_start();
     require __DIR__ . "/views/$name.php";
     $content = ob_get_clean();
-    if ($name === 'login') { echo $content; exit; }
+    if ($name === 'login' || $name === 'builder') { echo $content; exit; }
     require __DIR__ . '/views/layout.php';
     exit;
 }
@@ -88,7 +88,7 @@ function save_page_form(string $slug, bool $global): int
         // Image sources are shared: take them from the VI column only.
         if ($lang !== 'vi') {
             foreach ($changes as $k => $_) {
-                if (!str_contains($k, '@') && in_array($current[$k]['type'], ['image', 'background'], true)) unset($changes[$k]);
+                if (!str_contains($k, '@') && in_array($current[$k]['type'], ['image', 'background', 'seo_image'], true)) unset($changes[$k]);
             }
         }
         if ($changes) $n += fields_save($target, $lang, $changes, current_user()['email']);
@@ -96,6 +96,38 @@ function save_page_form(string $slug, bool $global): int
     return $n;
 }
 
+/** Save what the visual builder sends: page fields (text, links, images) and collection item fields, one language. */
+function save_builder(array $in): int
+{
+    $slug = (string)($in['slug'] ?? '');
+    $lang = (string)($in['lang'] ?? '');
+    if (!isset(cms_pages()[$slug])) throw new InvalidArgumentException('Không tìm thấy trang');
+    if (!isset(CMS_LANGS[$lang])) throw new InvalidArgumentException('Ngôn ngữ không hợp lệ.');
+    $fields = is_array($in['fields'] ?? null) ? $in['fields'] : [];
+    // Group item edits per item and validate them all before anything is written.
+    $items = [];
+    foreach ((array)($in['items'] ?? []) as $it) {
+        if (!is_array($it)) continue;
+        $c = (string)($it['c'] ?? '');
+        $name = (string)($it['field'] ?? '');
+        $f = collection_def($c)['fields'][$name] ?? null;
+        if (!$f || !in_array($f['type'], ['text', 'textarea', 'image'], true) || !is_scalar($it['value'] ?? null)) throw new ValidationError(['Trường không hợp lệ.']);
+        $items[$c . ':' . (int)$it['id']][$name] = !empty($f['i18n']) ? [$lang => (string)$it['value']] : (string)$it['value'];
+    }
+    $prepared = [];
+    foreach ($items as $k => $input) {
+        [$c, $id] = explode(':', $k);
+        $cur = item_get($c, (int)$id) ?? throw new InvalidArgumentException('Không tìm thấy mục này');
+        item_clean($c, $input, $cur['data']);
+        $prepared[] = [$c, (int)$id, $input];
+    }
+    $n = $fields ? fields_save($slug, $lang, $fields, current_user()['email']) : 0;
+    foreach ($prepared as [$c, $id, $input]) {
+        item_save($c, $input, $id);
+        $n += count($input);
+    }
+    return $n;
+}
 $r = trim((string)($_GET['r'] ?? ''), '/');
 $seg = $r === '' ? [] : explode('/', $r);
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -144,6 +176,19 @@ try {
         if (!isset(cms_pages()[$slug])) throw new InvalidArgumentException('Không tìm thấy trang');
         if ($post) {
             try {
+                $act = (string)($_POST['action'] ?? '');
+                if (in_array($act, ['publish', 'draft', 'delete_page'], true)) {
+                    require_admin();
+                    if (empty(cms_pages()[$slug]['custom'])) throw new ValidationError(['Chỉ trang thêm bằng CMS mới đổi trạng thái hoặc xoá được.']);
+                    if ($act === 'delete_page') {
+                        page_delete($slug, true);
+                        flash('Đã xoá trang ' . $slug . '.');
+                    } else {
+                        page_set_status($slug, $act === 'publish' ? 'published' : 'draft', current_user()['email']);
+                        flash($act === 'publish' ? 'Đã đăng trang.' : 'Đã chuyển trang về bản nháp.');
+                    }
+                    redirect('pages');
+                }
                 if (!empty($_POST['reset'])) {
                     foreach (array_keys(CMS_LANGS) as $l) fields_reset($global ? '_global' : $slug, $l, [(string)$_POST['reset']]);
                     flash('Đã khôi phục nội dung gốc.');
@@ -161,6 +206,56 @@ try {
         view('page_edit', ['slug' => $slug, 'global' => $global, 'langs' => $langs]);
     }
 
+    // ---- Visual builder: the real page in an iframe with inline editing
+    if ($s0 === 'builder') {
+        $slug = $seg[1] ?? 'home';
+        if ($slug === 'frame') {
+            $page = cms_pages()[$seg[2] ?? ''] ?? throw new InvalidArgumentException('Không tìm thấy trang');
+            $file = $page[array_key_exists($seg[3] ?? '', CMS_LANGS) ? $seg[3] : 'vi'];
+            header('X-Frame-Options: SAMEORIGIN');
+            header("Content-Security-Policy: default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'none'");
+            echo render_builder_frame($file);
+            exit;
+        }
+        if ($slug === 'save' && $post) {
+            $in = json_decode((string)file_get_contents('php://input'), true);
+            if (!is_array($in)) json_out(['error' => 'Dữ liệu không hợp lệ.'], 400);
+            try {
+                json_out(['ok' => true, 'saved' => save_builder($in)]);
+            } catch (ValidationError $v) {
+                json_out(['error' => implode(' ', $v->errors)], 422);
+            } catch (InvalidArgumentException $x) {
+                json_out(['error' => $x->getMessage()], 404);
+            }
+        }
+        if (!isset(cms_pages()[$slug])) throw new InvalidArgumentException('Không tìm thấy trang');
+        $lang = array_key_exists((string)($_GET['lang'] ?? ''), CMS_LANGS) ? (string)$_GET['lang'] : 'vi';
+        view('builder', ['slug' => $slug, 'lang' => $lang]);
+    }
+    // ---- Import a page design: files dropped here are stored for a page slug; the AI assistant then builds the page (MCP)
+    if ($s0 === 'import') {
+        require_admin();
+        if (($seg[1] ?? '') === 'upload' && $post) {
+            try {
+                $slug = page_slug_check((string)($_POST['slug'] ?? ''), false);
+                $f = $_FILES['file'] ?? [];
+                if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'] ?? '')) throw new ValidationError(['Tải tệp lên không thành công.']);
+                json_out(['ok' => true, 'file' => page_asset_store($slug, (string)($_POST['path'] ?? $f['name']), (string)file_get_contents($f['tmp_name']))]);
+            } catch (ValidationError $v) {
+                json_out(['error' => implode(' ', $v->errors)], 422);
+            }
+        }
+        if (($seg[1] ?? '') === 'delete' && $post) {
+            try {
+                page_assets_delete_all(page_slug_check((string)($_POST['slug'] ?? ''), false));
+                flash('Đã xoá thư mục tệp.');
+            } catch (ValidationError $v) {
+                flash(implode(' ', $v->errors), 'err');
+            }
+            redirect('import');
+        }
+        view('import', ['folders' => page_asset_folders(), 'types' => array_keys(PAGE_ASSET_TYPES), 'slug' => (string)($_GET['slug'] ?? '')]);
+    }
     // ---- Collections
     if ($s0 === 'c') {
         $c = $seg[1] ?? '';

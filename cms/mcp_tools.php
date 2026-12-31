@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 /* MCP tools: everything an assistant needs to read and edit the whole website. */
+require_once __DIR__ . '/mcp_pages.php';
 
 function mcp_page_enum(): array
 {
@@ -21,7 +22,10 @@ function mcp_instructions(): string
     - To find where some text appears (e.g. an old phone number), call search_content first, then update every hit.
     - Call get_page before update_page to learn the field keys. Key prefixes: t = text, a = link (text + "@href"), img = image (src + "@alt"), bg = background image. Keys starting with g are global.
     - Image sources are shared by both languages; texts, links and alt texts are per language. Use upload_image to get a path for a new image.
+    - SEO of a page: keys seo:title, seo:description, seo:og_title, seo:og_description (per language) and seo:og_image (shared) via update_page. Empty og_* fall back to the meta title/description.
+    - News articles: use list_posts / get_post / create_post / update_post. content_html is rich text (allowed: p, h2-h4, strong, em, u, a, ul, ol, li, blockquote, img, figure, figcaption, table, hr, br); anything else is removed. Each post has a public page at /tin-tuc/{slug} and /en/news/{slug}; the slug is made from the Vietnamese title when empty. sitemap.xml and robots.txt update automatically.
     - Collection items keep per-language text as {"vi": "...", "en": "..."}; an empty English value falls back to Vietnamese on the English site.
+    - Adding a new page from a folder of HTML/CSS: call get_page_authoring_guide first, then upload_page_assets, inspect_page_html, create_page (saved as a draft), update_page for English, and set_page_status to publish.
     - Changes are live immediately. Line breaks in text become <br>. HTML is not allowed (it is shown as text).
     - Before deleting items or resetting fields, confirm with the user.
     TXT;
@@ -47,6 +51,8 @@ function mcp_tools(): array
     $ro = ['readOnlyHint' => true, 'destructiveHint' => false, 'openWorldHint' => false];
     $rw = ['readOnlyHint' => false, 'destructiveHint' => false, 'openWorldHint' => false];
     $del = ['readOnlyHint' => false, 'destructiveHint' => true, 'openWorldHint' => false];
+    $postSchema = [];
+    foreach (POST_ARGS as $arg => [$field, $l, $desc]) $postSchema[$arg] = ['type' => 'string', 'description' => $desc];
     $obj = fn(array $props, array $req = []) => ['type' => 'object', 'properties' => (object)$props] + ($req ? ['required' => $req] : []) + ['additionalProperties' => false];
 
     return [
@@ -60,13 +66,25 @@ function mcp_tools(): array
             'description' => 'All editable fields of a page with current values in Vietnamese and English, grouped by section. Also lists the collections shown on the page.',
             'inputSchema' => $obj(['page' => $page], ['page'])],
         'update_page' => ['title' => 'Update page fields', 'scope' => 'cms:write', 'annotations' => $rw,
-            'description' => 'Change page texts, links and images. Give "vi" and/or "en" objects mapping field keys to new values, e.g. {"page":"home","vi":{"t4":"Tiêu đề mới"},"en":{"t4":"New title"}}. Link URL: "a6@href". Image: "img2" (path, shared by both languages) and "img2@alt".',
+            'description' => 'Change page texts, links, images and SEO. Give "vi" and/or "en" objects mapping field keys to new values, e.g. {"page":"home","vi":{"t4":"Tiêu đề mới","seo:description":"…"},"en":{"t4":"New title"}}. Link URL: "a6@href". Image: "img2" (path, shared by both languages) and "img2@alt". SEO keys: seo:title, seo:description, seo:og_title, seo:og_description, seo:og_image.',
             'inputSchema' => $obj(['page' => $page,
                 'vi' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'Vietnamese values by key'],
                 'en' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'English values by key']], ['page'])],
         'reset_page_fields' => ['title' => 'Reset page fields', 'scope' => 'cms:write', 'annotations' => $del,
             'description' => 'Restore fields to the original website content. Omit lang to reset both languages.',
             'inputSchema' => $obj(['page' => $page, 'keys' => ['type' => 'array', 'items' => ['type' => 'string'], 'minItems' => 1], 'lang' => $lang], ['page', 'keys'])],
+        'list_posts' => ['title' => 'List news articles', 'scope' => 'cms:read', 'annotations' => $ro,
+            'description' => 'News articles in display order with title, slug, date, status and public URLs.',
+            'inputSchema' => $obj(['status' => ['type' => 'string', 'enum' => array_keys(CMS_STATUSES)], 'query' => ['type' => 'string']])],
+        'get_post' => ['title' => 'Get news article', 'scope' => 'cms:read', 'annotations' => $ro,
+            'description' => 'One news article with its full rich text content (HTML) and SEO, in both languages. Find it by id or slug.',
+            'inputSchema' => $obj(['id' => ['type' => 'integer'], 'slug' => ['type' => 'string']])],
+        'create_post' => ['title' => 'Create news article', 'scope' => 'cms:write', 'annotations' => $rw,
+            'description' => 'Publish (or save as draft) a news article. Write content_html as clean HTML. Translate into English yourself when the user wants both languages.',
+            'inputSchema' => $obj($postSchema + ['status' => ['type' => 'string', 'enum' => array_keys(CMS_STATUSES), 'default' => 'published']], ['title_vi'])],
+        'update_post' => ['title' => 'Update news article', 'scope' => 'cms:write', 'annotations' => $rw,
+            'description' => 'Change any fields of a news article; omitted fields stay unchanged. Set status "draft" to unpublish.',
+            'inputSchema' => $obj(['id' => ['type' => 'integer']] + $postSchema + ['status' => ['type' => 'string', 'enum' => array_keys(CMS_STATUSES)]], ['id'])],
         'list_items' => ['title' => 'List collection items', 'scope' => 'cms:read', 'annotations' => $ro,
             'description' => 'Items of a collection in display order (news, jobs, team, ships, partners, timeline). Drafts are not shown on the site.',
             'inputSchema' => $obj(['collection' => $coll, 'status' => ['type' => 'string', 'enum' => array_keys(CMS_STATUSES)], 'query' => ['type' => 'string']], ['collection'])],
@@ -104,7 +122,46 @@ function mcp_tools(): array
         'upload_image' => ['title' => 'Upload image', 'scope' => 'cms:write', 'annotations' => $rw + ['openWorldHint' => true],
             'description' => 'Add an image (JPG, PNG, WebP or GIF, max 8 MB) from a public URL or base64 data. Returns the path to put in an image field.',
             'inputSchema' => $obj(['url' => ['type' => 'string', 'format' => 'uri'], 'data_base64' => ['type' => 'string'], 'filename' => ['type' => 'string']])],
-    ];
+    ] + mcp_page_tools();
+}
+
+/** Flat MCP arguments for news articles => [field, language or null, description]. */
+const POST_ARGS = [
+    'title_vi' => ['title', 'vi', 'Title (Vietnamese)'], 'title_en' => ['title', 'en', 'Title (English)'],
+    'excerpt_vi' => ['body', 'vi', 'Short summary shown on the news card (Vietnamese, plain text)'], 'excerpt_en' => ['body', 'en', 'Short summary (English)'],
+    'content_html_vi' => ['content', 'vi', 'Article body as HTML (Vietnamese)'], 'content_html_en' => ['content', 'en', 'Article body as HTML (English)'],
+    'cover_image' => ['image', null, 'Cover image path (from upload_image or list_media)'],
+    'cover_alt_vi' => ['image_alt', 'vi', 'Cover image description (Vietnamese)'], 'cover_alt_en' => ['image_alt', 'en', 'Cover image description (English)'],
+    'source_vi' => ['source', 'vi', 'Source / author label (Vietnamese)'], 'source_en' => ['source', 'en', 'Source / author label (English)'],
+    'date' => ['date', null, 'Publication date YYYY-MM-DD (default: today)'], 'slug' => ['slug', null, 'URL slug (default: from the Vietnamese title)'],
+    'seo_title_vi' => ['seo_title', 'vi', 'SEO title (Vietnamese, ≤ 60 chars; default: title)'], 'seo_title_en' => ['seo_title', 'en', 'SEO title (English)'],
+    'seo_description_vi' => ['seo_description', 'vi', 'Meta description (Vietnamese, ≤ 160 chars; default: excerpt)'], 'seo_description_en' => ['seo_description', 'en', 'Meta description (English)'],
+];
+
+function mcp_post_data(array $a): array
+{
+    $data = [];
+    foreach (POST_ARGS as $arg => [$field, $l]) {
+        if (!array_key_exists($arg, $a)) continue;
+        if (!is_scalar($a[$arg]) && $a[$arg] !== null) throw new InvalidArgumentException("$arg must be a string");
+        $v = (string)$a[$arg];
+        if ($l === null) $data[$field] = $v; else $data[$field][$l] = $v;
+    }
+    return $data;
+}
+
+function mcp_post_out(array $it, bool $full): array
+{
+    $d = $it['data'];
+    $g = fn($f, $l) => is_array($d[$f] ?? null) ? (string)($d[$f][$l] ?? '') : '';
+    $out = ['id' => $it['id'], 'status' => $it['status'], 'slug' => $d['slug'] ?? '', 'date' => $d['date'] ?? '',
+        'title_vi' => $g('title', 'vi'), 'title_en' => $g('title', 'en'), 'cover_image' => $d['image'] ?? '',
+        'urls' => ['vi' => abs_url(post_url($it, 'vi')), 'en' => abs_url(post_url($it, 'en'))], 'updated_at' => $it['updated_at']];
+    if ($full) {
+        foreach (POST_ARGS as $arg => [$field, $l]) if ($l !== null) $out[$arg] = $g($field, $l);
+        if ($it['status'] !== 'published') $out['preview'] = 'Draft: not visible on the site until status is "published".';
+    }
+    return $out;
 }
 
 /** Combined VI + EN view of a page's fields. */
@@ -119,7 +176,7 @@ function mcp_page_view(string $page): array
     foreach ($vi as $k => $f) {
         $g = $en[$k] ?? $f;
         $row = ['key' => $k, 'type' => $f['type'], 'element' => $f['tag']];
-        if (in_array($f['type'], ['image', 'background'], true)) {
+        if (in_array($f['type'], ['image', 'background', 'seo_image'], true)) {
             $row['src'] = $f['value'];
             if ($f['type'] === 'image') { $row['alt_vi'] = $f['alt']; $row['alt_en'] = $g['alt']; }
         } else {
@@ -152,10 +209,12 @@ function mcp_call(string $name, array $a, array $ctx): array
     $int = fn(string $k) => isset($a[$k]) && is_numeric($a[$k]) ? (int)$a[$k] : throw new InvalidArgumentException("$k is required");
     $str = fn(string $k) => isset($a[$k]) && is_string($a[$k]) && $a[$k] !== '' ? $a[$k] : throw new InvalidArgumentException("$k is required");
 
+    if (($pageResult = mcp_pages_call($name, $a, $ctx)) !== null) return $pageResult;
     switch ($name) {
         case 'site_overview':
             $pages = [];
-            foreach (cms_pages() as $s => $p) $pages[] = ['page' => $s, 'label' => $p['label'], 'urls' => ['vi' => '/' . $p['vi'], 'en' => '/' . $p['en']]];
+            foreach (cms_pages() as $s => $p) $pages[] = ['page' => $s, 'label' => $p['label'], 'urls' => ['vi' => '/' . $p['vi'], 'en' => '/' . $p['en']]]
+                + (!empty($p['custom']) ? ['added_through_cms' => true, 'status' => $p['status']] : []);
             $cols = [];
             foreach (cms_collections() as $c => $d) {
                 $items = items_list($c);
@@ -226,6 +285,25 @@ function mcp_call(string $name, array $a, array $ctx): array
                 fields_reset($page === 'global' ? '_global' : $page, $l, $keys);
             }
             return ['ok' => true, 'reset' => $keys];
+
+        case 'list_posts':
+            $status = isset($a['status']) && array_key_exists((string)$a['status'], CMS_STATUSES) ? (string)$a['status'] : null;
+            return ['posts' => array_map(fn($i) => mcp_post_out($i, false), items_list('news', $status, (string)($a['query'] ?? '')))];
+
+        case 'get_post':
+            $it = isset($a['id']) ? item_get('news', (int)$a['id']) : (isset($a['slug']) ? item_by_slug('news', (string)$a['slug']) : null);
+            if (!$it) throw new InvalidArgumentException('Post not found (give id or slug)');
+            return ['post' => mcp_post_out($it, true)];
+
+        case 'create_post':
+            $it = item_save('news', mcp_post_data($a), null, (string)($a['status'] ?? 'published'));
+            return ['ok' => true, 'post' => mcp_post_out($it, true)];
+
+        case 'update_post':
+            $id = $int('id');
+            if (!item_get('news', $id)) throw new InvalidArgumentException('Post not found');
+            $it = item_save('news', mcp_post_data($a), $id, isset($a['status']) ? (string)$a['status'] : null);
+            return ['ok' => true, 'post' => mcp_post_out($it, true)];
 
         case 'list_items':
             $c = $str('collection');
