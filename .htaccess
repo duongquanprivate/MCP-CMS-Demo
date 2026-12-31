@@ -30,3 +30,8 @@ RewriteRule ^((?:en/)?[a-z0-9-]+\.html)$ index.php?p=$1 [L,QSA]
 <FilesMatch "\.(env|sqlite|sqlite3|db|md|lock|json|py|sh|log)$">
   Require all denied
 </FilesMatch>
+
+# Keeps .env files, which hold the website's secrets, out of reach of the web.
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
